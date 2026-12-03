@@ -3,7 +3,7 @@
 let state = Storage.load();
 let view = 'home';
 let curDate = today();
-let stopOpen = null;          // project whose "Stop it" form is open
+let stopOpen = null;          // (legacy; missions use stopOpen2 in become.js)
 let shuffle = 0;              // ↻ on Home cycles to another set of content
 let feedFilter = 'verse';
 let draft = null;             // Feed item being added/edited
@@ -44,6 +44,7 @@ function go(v) {
   v = ALIAS[v] || v;
   steadyStop();
   if (v === 'steady' && ['breathe', 'urge'].includes(sMode)) sMode = 'after';   // timers stopped; go straight to re-rating
+  if (v !== view || v === 'become') bOpen = null;
   view = v; stopOpen = null; draft = null; bEdit = null; bDraft = null; vDraft = null;
   document.body.classList.remove('menu');
   render(true); window.scrollTo(0, 0);
@@ -109,8 +110,6 @@ function viewHome() {
     : dt.getDate() === 1 ? 'First of the month. Fresh start: a clean slate is real leverage. Set the tone today.'
     : dt.getDay() === 1 ? 'Monday. Fresh start. What you do this morning sets the week.'
     : yS && yS.pct >= 0.85 ? `Yesterday: ${yS.kept}/${yS.of}. That's who you are now. Again.` : '';
-  const goal = state.goals.find(g => g.status === 'active');
-  const gW = goal && goal.image && findWall(goal.image);
 
   // Sentence case, two-tone: the last word steps back in tone (DESIGN.md §4).
   const sentence = t => t.toLowerCase().replace(/(^|[.!?]\s+)(\p{L})/gu, (m, p, c) => p + c.toUpperCase()).replace(/\bgod\b/g, 'God').replace(/\bi\b/g, 'I');
@@ -158,10 +157,10 @@ function viewHome() {
 
   <section class="mission">
     <div class="eyebrow">Mission</div>
-    ${main ? missionBlock(main) : `<p class="big">Nothing committed.</p><p class="muted">A man without a main project drifts. Pick one.</p>
-      <button class="btn primary" data-act="nav" data-v="become">Commit one</button>`}
-    ${goal ? `<div class="mgoal" data-act="nav" data-v="become"><div class="row small"><span>${esc(goal.name)}</span><span class="dim">${Math.round(goalP(goal) * 100)}%</span></div>
-      <div class="tail"><i style="--w:${goalP(goal) * 100}%"></i></div></div>` : ''}
+    ${main ? missionBlock(main) : `<p class="big">Nothing committed.</p><p class="muted">A man without a main mission drifts. Pick one.</p>
+      <button class="btn primary" data-act="mNew" data-v="main">Commit one</button>`}
+    ${sideMissions().map(p => `<div class="mgoal" data-act="nav" data-v="become"><div class="row small"><span>${esc(p.name)}</span><span class="dim">${Math.round(goalP(p) * 100)}%</span></div>
+      <div class="tail"><i style="--w:${goalP(p) * 100}%"></i></div></div>`).join('')}
   </section>
 
   ${verse ? `<section class="verse">
@@ -187,9 +186,11 @@ function missionBlock(p) {
   const day = daysBetween(p.start, today()) + 1;
   const pct = Math.min(100, day / total * 100);
   return `<div class="mname">${esc(p.name)}</div>
-    <div class="mday"><b data-count="${day}">${day}</b><span>/ ${total} days</span></div>
-    <div class="tail"><i style="--w:${pct}%"></i></div>
-    ${p.first ? `<p class="muted">7-day target: ${esc(p.first)}</p>` : ''}`;
+    ${p.measure ? `<div class="mday"><b>${fmtNum(p.measure.current)}</b><span>/ ${fmtNum(p.measure.target)} ${esc(p.measure.unit)} · day ${day} of ${total}</span></div>
+      <div class="tail"><i style="--w:${missionP(p) * 100}%"></i></div>`
+    : `<div class="mday"><b data-count="${day}">${day}</b><span>/ ${total} days</span></div>
+    <div class="tail"><i style="--w:${pct}%"></i></div>`}
+    ${p.first && day <= 7 ? `<p class="muted">First 7 days: ${esc(p.first)}</p>` : ''}`;
 }
 
 // ---------- Voice: deep, slow, with beats between sections ----------
@@ -392,57 +393,6 @@ function updateDay(fn) {
   e.updated = new Date().toISOString();
   state.days[curDate] = e;
   save();
-}
-
-// =============== PROJECTS ===============
-function viewProjects() {
-  const slots = ['main', 'side'].map(t => {
-    const p = activeProject(state, t);
-    return `<div><h2 class="section">${t === 'main' ? 'Main project' : 'Side project'}</h2>${p ? projectCard(p) : startForm(t)}</div>`;
-  }).join('');
-  const s = projectStats(state.projects);
-  const closed = state.projects.filter(p => p.status !== 'active').sort((a, b) => (b.end || '').localeCompare(a.end || ''));
-  return `${slots}
-    <div><h2 class="section">Last 12 months</h2>
-    <div class="card stats">
-      <div><b data-count="${s.started}">${s.started}</b>started</div><div><b data-count="${s.finished}">${s.finished}</b>finished</div>
-      <div><b data-count="${s.stopped}">${s.stopped}</b>stopped</div><div><b class="${s.early ? 'red' : ''}" data-count="${s.early}">${s.early}</b>early</div>
-    </div></div>
-    <div><h2 class="section">History</h2>
-    ${closed.length ? closed.map(p => `<div class="card hist">
-      <div class="row"><b>${esc(p.name)}</b><span class="tag ${p.status}">${p.status === 'done' ? 'Shipped' : p.early ? 'Stopped early' : 'Stopped'}</span></div>
-      <div class="muted">${p.type} · ${fmtDate(p.start)} → ${fmtDate(p.end)} · ${daysBetween(p.start, p.end) + 1} days</div>
-      ${p.reason ? `<div class="reason">${esc(p.reason)}</div>` : ''}</div>`).join('') : '<p class="muted">No closed projects yet.</p>'}</div>`;
-}
-
-function startForm(t) {
-  return `<div class="card">
-    <label>Name<input id="pn-${t}" type="text"></label>
-    <label>Why this, now? Who does it serve?<textarea id="pw-${t}" rows="2"></textarea></label>
-    <label>What will exist in 7 days?<input id="pf-${t}" type="text"></label>
-    <button class="btn primary wide" data-act="startProject" data-t="${t}">Commit for ${state.settings.lockDays} days</button>
-  </div>`;
-}
-
-function projectCard(p) {
-  const total = Math.max(1, daysBetween(p.start, p.lockUntil));
-  const day = daysBetween(p.start, today()) + 1;
-  const locked = today() < p.lockUntil;
-  return `<div class="card">
-    <div class="mname">${esc(p.name)}</div>
-    <div class="mday"><b data-count="${day}">${day}</b><span>/ ${total} days</span></div>
-    <div class="tail"><i style="--w:${Math.min(100, day / total * 100)}%"></i></div>
-    <div class="muted">${locked ? 'Locked until' : 'Lock ended'} ${fmtDate(p.lockUntil)}</div>
-    ${p.why ? `<p><span class="dim">Why</span> ${esc(p.why)}</p>` : ''}
-    ${p.first ? `<p><span class="dim">In 7 days</span> ${esc(p.first)}</p>` : ''}
-    ${stopOpen === p.id ? `
-      <label>What evidence says stop?${locked ? ' (at least 20 characters; this is an early stop)' : ''}
-        <textarea id="stop-reason" rows="3"></textarea></label>
-      <div class="row"><button class="btn danger" data-act="confirmStop" data-id="${p.id}">Stop it</button>
-        <button class="btn" data-act="cancelStop">Cancel</button></div>`
-    : `<div class="row"><button class="btn primary" data-act="doneProject" data-id="${p.id}">Shipped / done</button>
-        <button class="btn" data-act="openStop" data-id="${p.id}">Stop it</button></div>`}
-  </div>`;
 }
 
 // =============== REVIEW ===============
@@ -684,34 +634,6 @@ document.addEventListener('click', async ev => {
       Sound.tap(); render(false); break;
     case 'prevDay': curDate = addDays(curDate, -1); render(false); break;
     case 'nextDay': if (curDate < today()) curDate = addDays(curDate, 1); render(false); break;
-
-    case 'startProject': {
-      const t = b.dataset.t;
-      const name = $('#pn-' + t).value.trim(), why = $('#pw-' + t).value.trim(), first = $('#pf-' + t).value.trim();
-      if (activeProject(state, t)) return;
-      if (!name || !why) return alert('Name and "Why this, now?" are both required.');
-      const start = today();
-      state.projects.push({ id: uid(), type: t, name, why, first, start,
-        lockUntil: addDays(start, Number(state.settings.lockDays) || 90), status: 'active', end: '', reason: '', early: false, weekly: [] });
-      save(); render(true); break;
-    }
-    case 'doneProject': {
-      const p = state.projects.find(x => x.id === id);
-      if (!confirm(`Mark "${p.name}" as shipped / done?`)) return;
-      Object.assign(p, { status: 'done', end: today() });
-      save(); Sound.unlock(); toast('Shipped · ' + p.name, `${daysBetween(p.start, p.end) + 1} days from commit to done. Finishers finish.`, 'gold');
-      checkAchievements(); render(true); break;
-    }
-    case 'openStop': stopOpen = id; render(false); $('#stop-reason').focus(); break;
-    case 'cancelStop': stopOpen = null; render(false); break;
-    case 'confirmStop': {
-      const p = state.projects.find(x => x.id === id);
-      const reason = $('#stop-reason').value.trim();
-      const early = today() < p.lockUntil;
-      if (early && reason.length < 20) return alert('Stopping before the lock date needs a reason of at least 20 characters. What evidence says stop?');
-      Object.assign(p, { status: 'killed', end: today(), reason, early });
-      stopOpen = null; save(); render(true); break;
-    }
 
     case 'saveWeekly': {
       const wk = weekStart(today());

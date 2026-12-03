@@ -229,3 +229,34 @@ main.enter > * { animation: settle .7s var(--ease) both !important; animation-de
 .mgoal .row { display: flex; justify-content: space-between; gap: var(--s-4); margin-bottom: var(--s-3); color: var(--ivory-2); }
 .lesson { cursor: pointer; }
 .lesson .apply { color: var(--ivory-2); }
+
+/* ---------- Become: a gallery of six rooms on one level ---------- */
+main > section.bgal { display: block !important; border-top: 0 !important; padding-top: 0 !important; }
+.btitle { font: 500 var(--fs-h1)/1 var(--serif); letter-spacing: -.015em; color: var(--ivory); margin: 0 0 var(--s-7); }
+.btitle span { color: var(--ivory-3); }
+.bgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); }
+@media (min-width: 900px) { .bgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.btile { position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-2); min-height: 200px;
+  padding: var(--s-5); background: var(--night-0); border: 0; text-align: left; color: var(--ivory); font: inherit; cursor: pointer;
+  transition: background .3s var(--ease); }
+@media (min-width: 900px) { .btile { min-height: 250px; padding: var(--s-6); } }
+@media (hover: hover) { .btile:hover { background: var(--night-2); } .btile:hover .bname::after { transform: translateX(4px); color: var(--brass); } }
+.btile > * { position: relative; }
+.bimg { position: absolute !important; inset: 0; background: center / cover no-repeat; opacity: .28; transition: opacity .4s var(--ease); }
+.btile:hover .bimg { opacity: .4; }
+.btile.ideal { grid-column: span 2; }
+@media (min-width: 900px) { .btile.ideal { grid-column: span 2; grid-row: span 1; } }
+.bnum { font: 500 var(--fs-label)/1 var(--mono); letter-spacing: .14em; color: var(--ivory-4); }
+.bname { font: 500 var(--fs-label)/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--ivory-3); }
+.bname::after { content: ' →'; display: inline-block; transition: transform .3s var(--ease), color .3s var(--ease); }
+.bbig { margin-top: auto; font: 500 clamp(2rem, 5vw, 3.25rem)/1 var(--serif); letter-spacing: -.02em; color: var(--ivory); }
+.bbig small { font: 500 var(--fs-label)/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--ivory-3); margin-left: var(--s-2); }
+.bbig.up { color: var(--ivory); } .bbig.down { color: var(--ivory); }
+.btile .tail { width: 100%; margin: var(--s-2) 0 0; }
+.bline { font: 400 var(--fs-small)/1.45 var(--sans); color: var(--ivory-3); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.broom-back { padding: 0 0 var(--s-5); }
+.broom-back .link::after { content: none; }
+.grid3 { display: grid; grid-template-columns: 1fr 1fr 1.2fr; gap: var(--s-3); }
+.closed summary { cursor: pointer; font: 500 var(--fs-label)/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--ivory-3); margin: var(--s-5) 0 var(--s-3); }
+.closed .row { display: flex; justify-content: space-between; gap: var(--s-3); padding: var(--s-3) 0; border-top: 1px solid var(--line); }
+.mission .row.small:first-of-type { margin-bottom: var(--s-2); }

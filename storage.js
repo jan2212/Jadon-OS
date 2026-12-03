@@ -43,8 +43,26 @@ const Storage = (() => {
         feed.items.unshift({ id: 'm' + Date.now().toString(36) + i, kind: 'verse', text: t.text, ref: t.ref, tags: [], on: true, star: true, src: 'me' }));
     }
     delete settings.truths;
+    // v6 → v7: goals and projects become one thing, "missions". Each old goal turns into a side mission
+    // (same id, same numbers, same history); vision links follow.
+    const projects = (o.projects || []).slice();
+    for (const g of o.goals || []) {
+      if (projects.some(p => p.id === g.id)) continue;
+      const start = g.created || today();
+      const status = g.status === 'achieved' ? 'done' : g.status === 'dropped' ? 'killed' : 'active';
+      projects.push({ id: g.id, type: 'side', name: g.name, why: g.outcome || '', first: '', start,
+        lockUntil: g.deadline || addDays(start, settings.lockDays || 90), status, end: g.end || '', reason: g.reason || '', early: false, weekly: [],
+        vision: '', obstacle: g.obstacle || '', plan: g.plan || '', fromGoal: true,
+        measure: { unit: g.unit || '', base: Number(g.start) || 0, target: Number(g.target), current: Number(g.current), entries: g.entries || [] } });
+    }
+    const vision0 = o.vision || { text: (o.ideal && o.ideal.vision) || '', items: [], created: '' };
+    for (const x of vision0.items || []) {
+      if (x.link) { const id = x.link.split(':')[1]; if (!x.vision) x.mission = id; }
+    }
+    for (const x of vision0.items || []) if (x.mission) { const p = projects.find(p => p.id === x.mission); if (p && !p.vision) p.vision = x.id; }
+    o = { ...o, projects, goals: [], vision: vision0 };
     return { settings, days: o.days || {}, projects: o.projects || [], weekly: o.weekly || [], feed, todoist: o.todoist || null,
-      vision: o.vision || { text: (o.ideal && o.ideal.vision) || '', items: [], created: '' },
+      vision: o.vision,
       ideal: { ...d.ideal, ...(o.ideal || {}) }, goals: o.goals || [], unlocked: o.unlocked || {}, regulate: o.regulate || [],
       library: { off: [], books: {}, ...(o.library || {}) } };
   }

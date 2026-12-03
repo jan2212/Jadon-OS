@@ -6,7 +6,7 @@
 //      (First 14 days after you start the board are open too, to set it up.)
 //   2. At most 3 items per horizon (1, 3, 10 years). Focus beats spread.
 //   3. The target date is set once, when you add the item. It doesn't move.
-//   4. Every 1-year item needs a bridge: a goal or project working on it now.
+//   4. Every 1-year item needs a bridge: a mission (Become) working on it now.
 //   Adding into an empty slot is allowed any time. Filling a gap isn't changing your mind.
 
 let vDraft = null;      // item being added / edited, or { text } when editing the statement
@@ -37,11 +37,10 @@ function visionWalls() {
   return (ids.length ? ids : state.ideal.images || []).map(findWall).filter(Boolean);
 }
 
+// A vision item's bridge = the active mission that serves it (set on the mission).
 function bridgeOf(x) {
-  if (!x.link) return null;
-  const [type, id] = x.link.split(':');
-  const o = type === 'g' ? state.goals.find(g => g.id === id) : state.projects.find(p => p.id === id);
-  return o ? { type, o, live: type === 'g' ? o.status === 'active' : o.status === 'active' } : null;
+  const o = state.projects.find(p => p.vision === x.id && p.status === 'active');
+  return o ? { o, live: true } : null;
 }
 
 function viewVision() {
@@ -66,7 +65,7 @@ function viewVision() {
       <li>Change or remove items only in a review window: the first ${WIN_DAYS} days of January, April, July and October.</li>
       <li>Three items per horizon, at most.</li>
       <li>The target date is set once, when you add the item. It doesn't move.</li>
-      <li>Every 1-year item needs a bridge: a goal or project working on it right now.</li>
+      <li>Every 1-year item needs a bridge: a mission working on it right now (Become → Missions).</li>
       <li>Empty slots can be filled any time. Filling a gap isn't changing your mind.</li>
     </ol><p class="muted small">Why: re-planning feels like progress but quietly resets commitment. A fixed picture with fixed dates lets the daily work compound.</p></details>
   </section>
@@ -91,8 +90,8 @@ function visionCard(x, open) {
   const total = Math.max(1, daysBetween(x.created, x.target)), gone = Math.max(0, daysBetween(x.created, t));
   const br = bridgeOf(x), left = daysBetween(t, x.target);
   const bridge = x.horizon === '1y'
-    ? br && br.live ? `<span class="up">Bridge: ${esc(br.o.name)}</span>` : `<span class="down">No live bridge. Set a goal or project for this.</span>`
-    : br ? `<span class="dim">Bridge: ${esc(br.o.name)}</span>` : '';
+    ? br ? `<span class="up">Mission: ${esc(br.o.name)}</span>` : `<span class="down">No mission serving this yet. <button class="link" data-act="mNew" data-v="${mainMission() ? 'side' : 'main'}" data-id="${x.id}">Commit one</button></span>`
+    : br ? `<span class="dim">Mission: ${esc(br.o.name)}</span>` : '';
   return `<div class="vcard">
     ${w ? `<div class="vpic" style="background-image:url('${esc(wallSrc(w))}')"></div>` : '<div class="vpic empty"></div>'}
     <div class="vbody">
@@ -107,16 +106,12 @@ function visionCard(x, open) {
 
 function visionForm() {
   const d = vDraft, hz = HORIZONS.find(h => h[0] === d.horizon), pool = wallPool(state.feed, true);
-  const links = [...state.goals.filter(g => g.status === 'active').map(g => ['g:' + g.id, 'Goal · ' + g.name]),
-    ...state.projects.filter(p => p.status === 'active').map(p => ['p:' + p.id, 'Project · ' + p.name])];
   return `<div class="card">
     <label>What it is<input id="v-title" type="text" value="${esc(d.title)}" placeholder="Porsche 911, paid in cash"></label>
     <label>Why it matters<input id="v-why" type="text" value="${esc(d.why)}" placeholder="Proof that discipline pays"></label>
     ${d.id ? `<p class="muted small">Target date: ${fmtDate(d.target)} (fixed when added)</p>`
       : `<label>Target date <span class="dim">(${hz[3]}–${hz[4]} months out; it can't move later)</span><input id="v-target" type="date" value="${esc(d.target)}" min="${addMonths(today(), hz[3])}" max="${addMonths(today(), hz[4])}"></label>`}
-    <label>Bridge ${d.horizon === '1y' ? '<span class="dim">(required for 1-year items)</span>' : '<span class="dim">(optional)</span>'}<select id="v-link">
-      <option value="">None</option>${links.map(([v, l]) => `<option value="${esc(v)}" ${d.link === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
-    ${d.horizon === '1y' && !links.length ? '<p class="muted small">No active goals or projects yet. Set one on the Become page first.</p>' : ''}
+    ${d.horizon === '1y' ? '<p class="muted small">A 1-year item needs a mission working on it. After saving, tap “Commit one” on its card.</p>' : ''}
     <div class="flabel">Picture</div>
     <div class="wallgrid small">${pool.map(w => `<button class="wimg pick ${d.image === w.id ? 'sel' : ''}" data-act="vImg" data-id="${w.id}"><div class="wpic" style="background-image:url('${esc(wallSrc(w))}')"></div></button>`).join('')}</div>
     <label class="btn filebtn">Add your own picture<input type="file" id="addImg" accept="image/*" multiple></label>
@@ -126,15 +121,14 @@ function visionForm() {
 function timelineHTML() {
   const t = today();
   const ev = [
-    ...state.projects.filter(p => p.status === 'active').map(p => ({ d: p.lockUntil, k: 'Project lock ends', n: p.name })),
-    ...state.goals.filter(g => g.status === 'active' && g.deadline).map(g => {
-      const fc = goalForecast(g);
-      return { d: g.deadline, k: 'Goal deadline', n: g.name, warn: fc && fc.late ? `pace says ${fmtDate(fc.eta)}` : '' };
+    ...state.projects.filter(p => p.status === 'active').map(p => {
+      const fc = goalForecast(p);
+      return { d: p.lockUntil, k: (p.type === 'main' ? 'Main' : 'Side') + ' mission finish', n: p.name, warn: fc && fc.late ? `pace says ${fmtDate(fc.eta)}` : '' };
     }),
     ...state.vision.items.map(x => ({ d: x.target, k: 'Vision · ' + HORIZONS.find(h => h[0] === x.horizon)[1], n: x.title })),
     { d: nextWindow(), k: 'Next review window', n: 'Change the board only here' },
   ].filter(e => e.d).sort((a, b) => a.d.localeCompare(b.d));
-  if (ev.length <= 1) return '<p class="muted">Add goals, projects and vision items. Their dates line up here so you can see what comes first.</p>';
+  if (ev.length <= 1) return '<p class="muted">Add missions and vision items. Their dates line up here so you can see what comes first.</p>';
   let marked = false;
   const rows = ev.map(e => {
     const pre = !marked && e.d >= t ? (marked = true, `<li class="tnow"><span>Today</span><b>${fmtDate(t)}</b></li>`) : '';
@@ -152,7 +146,6 @@ function readVisionForm() {
   if (v('#v-title') !== undefined) vDraft.title = v('#v-title');
   if (v('#v-why') !== undefined) vDraft.why = v('#v-why');
   if (v('#v-target') !== undefined) vDraft.target = v('#v-target');
-  if (v('#v-link') !== undefined) vDraft.link = v('#v-link');
 }
 const startBoard = () => { if (!state.vision.created) state.vision.created = today(); };
 
@@ -161,7 +154,7 @@ Object.assign(ACTIONS, {
   vTextSave: () => { state.vision.text = $('#v-text').value.trim(); startBoard(); vDraft = null; save(); Sound.kept(); render(false); },
   vNew: b => {
     const hz = HORIZONS.find(h => h[0] === b.dataset.v);
-    vDraft = { id: null, horizon: hz[0], title: '', why: '', image: '', link: '', target: addMonths(today(), hz[2]) };
+    vDraft = { id: null, horizon: hz[0], title: '', why: '', image: '', target: addMonths(today(), hz[2]) };
     render(false);
   },
   vEdit: b => {
@@ -175,15 +168,14 @@ Object.assign(ACTIONS, {
     const d = vDraft, hz = HORIZONS.find(h => h[0] === d.horizon);
     if (!d.title.trim()) return alert('Name it first.');
     if (!d.image) return alert('Pick a picture. The board is a picture of the life.');
-    if (d.horizon === '1y' && !d.link) return alert('A 1-year item needs a bridge: an active goal or project working on it now.');
     if (!d.id) {
       const m = d.target ? monthsBetween(today(), d.target) : NaN;
       if (!(m >= hz[3] && m <= hz[4])) return alert(`For ${hz[1]}, pick a date ${hz[3]}–${hz[4]} months out. Realistic, then fixed.`);
       if (!confirm(`Lock in ${fmtDate(d.target)} as the date? It can't be moved later.`)) return;
       startBoard();
-      state.vision.items.push({ id: uid(), horizon: d.horizon, title: d.title.trim(), why: d.why.trim(), image: d.image, link: d.link, target: d.target, created: today() });
+      state.vision.items.push({ id: uid(), horizon: d.horizon, title: d.title.trim(), why: d.why.trim(), image: d.image, target: d.target, created: today() });
     } else {
-      Object.assign(state.vision.items.find(x => x.id === d.id), { title: d.title.trim(), why: d.why.trim(), image: d.image, link: d.link });
+      Object.assign(state.vision.items.find(x => x.id === d.id), { title: d.title.trim(), why: d.why.trim(), image: d.image });
     }
     vDraft = null; save(); Sound.complete(); render(false);
   },

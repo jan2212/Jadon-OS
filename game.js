@@ -90,7 +90,7 @@ function gameContext() {
   }
   c.shipped = state.projects.filter(p => p.status === 'done').length;
   c.fullLock = state.projects.some(p => p.status === 'done' && p.end >= p.lockUntil);
-  c.goals = state.goals.filter(g => g.status === 'achieved').length;
+  c.goals = state.projects.filter(p => p.status === 'done' && p.measure).length;
   c.reviews = state.weekly.filter(w => w.saved).length;
   c.steady = state.regulate.length;
   c.booksNoted = BOOKS.filter(b => notesDone(b.id)).length;
