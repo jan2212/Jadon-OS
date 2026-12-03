@@ -213,6 +213,12 @@ main.enter > * { animation: settle .7s var(--ease) both !important; animation-de
   .hero-mid { margin: 0 0 var(--s-5); }
   .headline { font-size: clamp(2.9rem, 13vw, 4.5rem); }
   .hero-bottom { align-items: center; }
+  /* Bright, readable words on the phone: cream greeting, brass accent word */
+  .headline { color: #F5EFE2; }
+  .headline span.tone { color: #D4463B; }
+  .greet, .kicker { color: #F5EFE2; }
+  .hero-top, .hero-top span { color: #F5EFE2 !important; opacity: 1 !important; text-shadow: 0 1px 8px rgba(7,8,10,.85); }
+  .hero-top span:first-child { color: #D4463B !important; }
 
   /* Labels read like the desktop's left column: label, then its detail beneath */
   main > section:not(.hero):not(.marquee):not(.hud) > .eyebrow { flex-direction: column; align-items: flex-start; gap: var(--s-2); }
