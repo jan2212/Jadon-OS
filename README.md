@@ -226,7 +226,7 @@ The JSON backup includes your logs, projects, reviews and Feed text. It **does n
 
 Ask Claude in VS Code to make the change. Then:
 
-1. Open `sw.js` and bump the version: `jadon-os-v6` → `jadon-os-v7` (and so on). **If you skip this, the phone keeps the old version.**
+1. Open `sw.js` and bump the version: `jadon-os-v8` → `jadon-os-v9` (and so on). **If you skip this, the phone keeps the old version.**
 2. On GitHub: repo → **Add file → Upload files** → drag in the changed files → **Commit changes**.
 3. Wait 1–2 minutes. Close the app fully and reopen it, twice if needed.
 
@@ -281,7 +281,7 @@ Your data isn't affected by code updates.
 | `storage.js` | Saving on the phone, backups, Sheet sync, Todoist/Notion/voice calls, your images and voice clips |
 | `sw.js` | Offline mode (bump the version on every update) |
 | `manifest.json`, `icon-*.png` | Lets Android install it as an app |
-| `assets/fonts/` | Cormorant Garamond font (open licence) |
+| `assets/fonts/` | Cormorant Garamond (headlines, reading text) and Open Sans (small interface text), both open licence |
 | `assets/wall/` | Built-in wallpaper images |
 | `apps-script/Code.gs` | Paste into Google Apps Script: Sheet backup, Todoist, ElevenLabs voice, Notion |
 | `analysis/` | Space for the v2 Python notebooks |

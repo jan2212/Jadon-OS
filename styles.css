@@ -5,6 +5,11 @@
   font-weight: 300 700; font-style: normal; font-display: swap;
 }
 @font-face {
+  font-family: 'Open Sans';
+  src: url('assets/fonts/opensans.woff2') format('woff2');
+  font-weight: 300 700; font-style: normal; font-display: swap;
+}
+@font-face {
   font-family: 'Cormorant Garamond';
   src: url('assets/fonts/cormorant-italic.woff2') format('woff2');
   font-weight: 300 700; font-style: italic; font-display: swap;
@@ -543,3 +548,142 @@ body.mono .vpic { filter: grayscale(1) contrast(1.08); }
 .tline li.past { opacity: .45; }
 .tline li.tnow::before { background: var(--red); box-shadow: 0 0 12px var(--redglow); }
 .tline li.tnow span, .tline li.tnow b { color: var(--red); }
+
+/* ---------- Final type system: Cormorant for words worth reading, Open Sans for the interface ---------- */
+:root { --sans: 'Open Sans', system-ui, -apple-system, 'Segoe UI', sans-serif; --serif: 'Cormorant Garamond', Georgia, serif; }
+html, body { font-family: var(--serif); font-weight: 500; }
+
+/* Interface text: small, quiet, consistent */
+.eyebrow, .hero-top, .kicker, .vref, .fref, .fmeta, .boot-status, h2.section, .kpi span, .flabel,
+label, input, select, textarea, .btn, .ghost, .link, .seg button, .chip, .tag, .toggle, .toast,
+.small, .dim, .muted, .votes, .tlist li > span, .tline li > span, details > summary, .vstatus, .vopt span,
+#clock, .navclock, #saved, #nav button b, .row.small, .legend, .forecast, .bphase, .vrules ol {
+  font-family: var(--sans); font-style: normal; }
+.eyebrow, .hero-top, h2.section, .flabel, .vrules summary { font-size: 11px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; }
+.kicker, .vref, .fref { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+.btn, .ghost, .seg button, .chip, .toggle, .link { font-size: 13px; font-weight: 600; letter-spacing: .02em; text-transform: none; }
+label { font-size: 12.5px; font-weight: 500; letter-spacing: .02em; }
+input, select, textarea { font-size: 16px; font-weight: 400; }
+.muted, .dim, .small, .forecast, .vrules ol, p.muted { font-size: 13.5px; font-weight: 400; line-height: 1.55; letter-spacing: 0; }
+.tlist li > span, .tline li > span, .kpi span, .fmeta, .legend { font-size: 10.5px; font-weight: 600; letter-spacing: .1em; }
+#clock, .navclock { font-size: 12px; letter-spacing: .06em; }
+#nav button b { font-size: 10px; letter-spacing: .14em; }
+.vstatus { font-size: 14px; }
+
+/* Display text: elegant, not shouty. No forced capitals, no heavy faux-bold. */
+.headline { font-weight: 500; letter-spacing: -.01em; }
+.headline span:not(:last-child) { font-weight: 400; }
+.greet { font-size: 22px; font-weight: 500; font-style: italic; letter-spacing: 0; }
+.life p { font-size: clamp(28px, 6.5vw, 40px); line-height: 1.15; font-weight: 500; font-stretch: 100%; letter-spacing: -.005em; text-transform: none; }
+.reminder p { font-size: 24px; font-weight: 500; font-style: italic; letter-spacing: 0; text-transform: none; }
+.order p, .lesson p, .ident p, .vision { font-size: 20px; font-weight: 500; letter-spacing: 0; line-height: 1.45; }
+.lt, .mname { font-weight: 600; letter-spacing: -.01em; }
+.mname { font-size: 28px; }
+h2 { font-weight: 600; letter-spacing: -.01em; }
+.brand, .boot-name { font-family: var(--serif); font-weight: 600; font-stretch: 100%; letter-spacing: .02em; }
+.uprompt, .vtext { font-weight: 500; }
+.mday b, .kpi b, .align b, .btime { font-weight: 500; }
+
+/* =====================================================================
+   v8 design system: technical grid × editorial type × quiet product panels
+   ===================================================================== */
+:root { --line: #1c1c1c; --line2: #2c2c2c; --s1: #070707; --s2: #0e0e0e; --radius: 14px; }
+
+/* Canvas: faint dot grid + a soft light from above, under the film grain */
+html { background: #000; }
+body { background:
+  radial-gradient(1200px 600px at 70% -10%, rgba(255,255,255,.05), transparent 60%),
+  radial-gradient(#ffffff0d 1px, transparent 1px) 0 0 / 24px 24px, #000; background-attachment: fixed; }
+
+/* Sections become panels with bracket corners */
+main > section:not(.hero):not(.marquee):not(.hud) { position: relative; border: 1px solid var(--line); border-radius: 0; padding: 26px 22px; margin: 0 0 14px;
+  background: linear-gradient(180deg, rgba(255,255,255,.018), transparent 40%), var(--s1); transition: border-color .4s var(--ease); }
+main > section:not(.hero):not(.marquee):not(.hud)::before,
+main > section:not(.hero):not(.marquee):not(.hud)::after { content: ''; position: absolute; width: 10px; height: 10px; pointer-events: none; transition: all .4s var(--ease); }
+main > section:not(.hero):not(.marquee):not(.hud)::before { top: -1px; left: -1px; border-top: 1px solid var(--muted); border-left: 1px solid var(--muted); }
+main > section:not(.hero):not(.marquee):not(.hud)::after { bottom: -1px; right: -1px; border-bottom: 1px solid var(--muted); border-right: 1px solid var(--muted); }
+@media (hover: hover) {
+  main > section:not(.hero):not(.marquee):not(.hud):hover { border-color: var(--line2); }
+  main > section:not(.hero):not(.marquee):not(.hud):hover::before,
+  main > section:not(.hero):not(.marquee):not(.hud):hover::after { width: 18px; height: 18px; border-color: var(--red); }
+}
+main > div > h2.section + .card, main > div { margin-bottom: 14px; }
+
+/* Labels: ✦ marker, technical spacing */
+.eyebrow { color: var(--muted); gap: 8px; }
+.eyebrow::before { content: '✦'; color: var(--red); font-size: 9px; letter-spacing: 0; text-shadow: 0 0 8px var(--redglow); }
+.eyebrow .dim { letter-spacing: .08em; }
+h2.section { display: flex; align-items: center; gap: 12px; color: var(--muted); margin: 30px 0 12px; }
+h2.section::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+
+/* Cards: soft product panels */
+.card { background: var(--s2); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; }
+
+/* Buttons: pills that invert on hover */
+.btn { border-radius: 999px; min-height: 42px; padding: 8px 20px; border: 1px solid var(--line2); background: transparent; color: var(--text);
+  transition: background .25s, color .25s, border-color .25s, transform .2s; }
+.btn.primary { background: #fff; color: #000; border-color: #fff; }
+@media (hover: hover) {
+  .btn:hover { background: #fff; color: #000; border-color: #fff; }
+  .btn.primary:hover { background: var(--red); color: #fff; border-color: var(--red); box-shadow: 0 0 24px -6px var(--redglow); }
+  .ghost:hover { background: #fff; color: #000; }
+}
+.btn.primary::after { content: '→'; margin-left: 10px; transition: transform .3s var(--ease); }
+.btn.primary:hover::after { transform: translateX(4px); }
+.link { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line2); padding-bottom: 1px; transition: color .2s, border-color .2s; }
+.link:hover { color: var(--text); border-color: var(--red); }
+input, select, textarea { border-radius: 10px; background: #000; border: 1px solid var(--line2); }
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--muted); box-shadow: 0 0 0 3px rgba(255,255,255,.05); }
+
+/* Hero: bigger, more cinematic, framed */
+.hero { border-bottom: 1px solid var(--line); }
+.hero-top { font-variant-numeric: tabular-nums; }
+.hero-top span:first-child::before { content: '● '; color: var(--red); text-shadow: 0 0 8px var(--redglow); animation: blink 2.4s infinite; }
+@keyframes blink { 50% { opacity: .25 } }
+.headline { font-size: clamp(60px, 19vw, 150px); line-height: .86; }
+
+/* HUD strip: zero-padded data, like a timecode bar */
+.hud { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--line); border-top: 0; margin: 0 0 14px; background: var(--s1); }
+.hud div { padding: 12px 14px; border-left: 1px solid var(--line); min-width: 0; }
+.hud div:first-child { border-left: 0; }
+.hud span { display: block; font-family: var(--sans); font-size: 9.5px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--dim); }
+.hud b { display: block; font-family: var(--sans); font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums; letter-spacing: .02em; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body[data-screen="home"] main > .hud { margin-left: calc(-1 * var(--gut)); margin-right: calc(-1 * var(--gut)); border-left: 0; border-right: 0; }
+
+/* Marquee: your identities, always moving */
+.marquee { overflow: hidden; margin: 0 calc(-1 * var(--gut)) 14px; padding: 18px 0; border-bottom: 1px solid var(--line);
+  -webkit-mask: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); mask: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
+.mtrack { display: flex; width: max-content; animation: marq 60s linear infinite; }
+.mtrack span { font-style: italic; font-size: clamp(26px, 5vw, 40px); font-weight: 400; white-space: nowrap; padding-right: .4em; color: var(--muted); }
+.mtrack i { font-style: normal; font-size: .45em; color: var(--red); vertical-align: middle; margin: 0 .5em; }
+.marquee:hover .mtrack { animation-play-state: paused; }
+@keyframes marq { to { transform: translateX(-50%) } }
+
+/* Home grid: marquee/hud full width */
+@media (min-width: 1280px) {
+  body[data-screen="home"] main > .marquee, body[data-screen="home"] main > .hud { grid-column: 1 / -1; }
+}
+
+/* Menu: grid backdrop, hover sweep */
+#nav { background: radial-gradient(#ffffff0a 1px, transparent 1px) 0 0 / 20px 20px, #030303; }
+#nav button { transition: color .25s, padding .35s var(--ease), letter-spacing .35s var(--ease); }
+@media (hover: hover) { #nav button:hover { padding-left: 20px; color: var(--text); } }
+
+/* Progress lines + rings glow a touch more */
+.tail i, .gbar i { box-shadow: 0 0 12px -2px var(--redglow); }
+
+/* Custom cursor (desktop) */
+#cursor { position: fixed; z-index: 999; left: -14px; top: -14px; width: 28px; height: 28px; border: 1px solid rgba(255,255,255,.6); border-radius: 50%;
+  pointer-events: none; mix-blend-mode: difference; transition: width .25s var(--ease), height .25s var(--ease), left .25s var(--ease), top .25s var(--ease), background .25s; }
+#cursor.hot { width: 52px; height: 52px; left: -26px; top: -26px; background: #fff; border-color: #fff; }
+
+/* Entrance: panels wipe in with a light blur */
+main.enter > * { animation: riseBlur .9s var(--ease) both; animation-delay: calc(var(--i, 0) * 60ms); }
+@keyframes riseBlur { from { opacity: 0; transform: translateY(24px); filter: blur(6px) } to { opacity: 1; transform: none; filter: none } }
+@media (prefers-reduced-motion: reduce) { .mtrack, .hero-top span:first-child::before { animation: none; } main.enter > * { animation: none; } }
+
+@media (max-width: 600px) {
+  main > section:not(.hero):not(.marquee):not(.hud) { padding: 22px 16px; }
+  .hud b { font-size: 13px; }
+  .hud div { padding: 10px; }
+}

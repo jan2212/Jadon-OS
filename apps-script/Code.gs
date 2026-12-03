@@ -102,8 +102,9 @@ function todoist(body) {
 function tts(body) {
   const key = prop('ELEVENLABS_API_KEY');
   if (!key) throw new Error('ELEVENLABS_API_KEY is not set in Script properties');
-  const voice = body.voice || prop('ELEVEN_VOICE_ID');
-  if (!voice) throw new Error('ELEVEN_VOICE_ID is not set in Script properties');
+  // No voice chosen yet? Use the first voice on your account so the test still works.
+  const voice = body.voice || prop('ELEVEN_VOICE_ID') || (voices().voices[0] || {}).id;
+  if (!voice) throw new Error('No voices on your ElevenLabs account. Add one from the Voice Library.');
   const text = String(body.text || '').slice(0, 2500);
   const r = UrlFetchApp.fetch('https://api.elevenlabs.io/v1/text-to-speech/' + voice + '?output_format=mp3_44100_128', {
     method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: { 'xi-api-key': key },
@@ -142,4 +143,23 @@ function notionFeed() {
       active,
     };
   }).filter(x => x.text && x.active);
+}
+
+// ================= Test from the Apps Script editor =================
+// Pick "testVoice" in the function menu at the top, press Run, then read the Execution log.
+function testVoice() {
+  const key = prop('ELEVENLABS_API_KEY');
+  Logger.log(key ? 'Key found (' + key.length + ' characters, starts ' + key.slice(0, 3) + '…)' : 'NO KEY: add ELEVENLABS_API_KEY in Script properties');
+  try { const v = voices().voices; Logger.log('Voices on your account: ' + v.map(x => x.name + ' = ' + x.id).join(', ')); }
+  catch (e) { Logger.log('Listing voices failed: ' + e.message); }
+  try { const r = tts({ text: 'Jadon. Test.' }); Logger.log('Speech OK: ' + r.audio.length + ' bytes of audio. ElevenLabs works.'); }
+  catch (e) { Logger.log('Speech failed: ' + e.message); }
+}
+
+// Pick "testTodoist" in the function menu, press Run, then read the Execution log.
+function testTodoist() {
+  const t = prop('TODOIST_TOKEN');
+  Logger.log(t ? 'Token found (' + t.length + ' characters; a Todoist token is 40)' : 'NO TOKEN: add TODOIST_TOKEN in Script properties');
+  try { const r = todoist({ query: 'today | overdue' }); Logger.log('Todoist OK: ' + r.tasks.length + ' tasks. First: ' + (r.tasks[0] ? r.tasks[0].title : 'none')); }
+  catch (e) { Logger.log('Todoist failed: ' + e.message); }
 }

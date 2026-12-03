@@ -133,6 +133,14 @@ function viewHome() {
     </div>
   </section>
 
+  <section class="hud">
+    ${[['Day', String(Object.keys(state.days).length).padStart(3, '0')], ['Today', todayS ? `${String(todayS.kept).padStart(2, '0')}/${String(todayS.of).padStart(2, '0')}` : '--/--'],
+       ['Week', String(Math.ceil((daysBetween(t.slice(0, 4) + '-01-01', t) + 1) / 7)).padStart(2, '0')], ['Focus', focus ? AREAS.find(a => a[0] === focus)[1] : 'On track']]
+      .map(([k, v]) => `<div><span>${k}</span><b>${esc(v)}</b></div>`).join('')}
+  </section>
+
+  <section class="marquee" aria-hidden="true"><div class="mtrack">${[0, 1].map(() => `<span>${state.ideal.identities.map(x => `${esc(x.text)} <i>✦</i> `).join('')}</span>`).join('')}</div></section>
+
   ${verse ? `<section class="verse">
     <p class="vtext">${esc(verse.text)}</p>
     <div class="vref">${esc(verse.ref)}</div>
@@ -882,6 +890,14 @@ function boot() {
   const lines = ['Loading your week', 'Reading the signals', greeting()];
   lines.forEach((l, i) => setTimeout(() => { if (!bootDone) st.textContent = l; }, 500 + i * 550));
   setTimeout(endBoot, 2400);
+}
+
+// Desktop only: a small cursor ring that grows over anything clickable.
+if (matchMedia('(pointer: fine)').matches && !reduceMotion) {
+  const c = document.createElement('i'); c.id = 'cursor'; document.body.appendChild(c);
+  let x = 0, y = 0, cx = 0, cy = 0;
+  addEventListener('pointermove', e => { x = e.clientX; y = e.clientY; c.classList.toggle('hot', !!e.target.closest('button, a, [data-act], [data-view], label, input, select, textarea')); });
+  (function loop() { cx += (x - cx) * .22; cy += (y - cy) * .22; c.style.transform = `translate(${cx}px, ${cy}px)`; requestAnimationFrame(loop); })();
 }
 
 (async function start() {
