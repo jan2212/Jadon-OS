@@ -112,7 +112,9 @@ function viewHome() {
   const goal = state.goals.find(g => g.status === 'active');
   const gW = goal && goal.image && findWall(goal.image);
 
-  const words = head ? head.text.split(' ') : [];
+  // Sentence case, two-tone: the last word steps back in tone (DESIGN.md §4).
+  const sentence = t => t.toLowerCase().replace(/(^|[.!?]\s+)(\p{L})/gu, (m, p, c) => p + c.toUpperCase()).replace(/\bgod\b/g, 'God').replace(/\bi\b/g, 'I');
+  const words = head ? sentence(head.text).split(' ') : [];
   const main = activeProject(state, 'main'), side = activeProject(state, 'side');
 
   return `
@@ -122,7 +124,7 @@ function viewHome() {
     <div class="hero-top"><span>Briefing</span><span>${dayStamp(t)}</span></div>
     <div class="hero-mid">
       ${head && head.ref ? `<div class="kicker">${esc(head.ref)}</div>` : ''}
-      <h1 class="headline">${words.map((w, i) => `<span style="--w:${i}">${esc(w)}</span>`).join(' ')}</h1>
+      <h1 class="headline">${words.map((w, i) => `<span style="--w:${i}" class="${i === words.length - 1 && words.length > 1 ? 'tone' : ''}">${esc(w)}</span>`).join(' ')}</h1>
     </div>
     <div class="hero-bottom">
       <div class="greet">${esc(brief.greet)}</div>
@@ -139,7 +141,7 @@ function viewHome() {
       .map(([k, v]) => `<div><span>${k}</span><b>${esc(v)}</b></div>`).join('')}
   </section>
 
-  <section class="marquee" aria-hidden="true"><div class="mtrack">${[0, 1].map(() => `<span>${state.ideal.identities.map(x => `${esc(x.text)} <i>✦</i> `).join('')}</span>`).join('')}</div></section>
+  <section class="marquee" aria-hidden="true"><div class="mtrack">${[0, 1].map(() => `<span>${state.ideal.identities.map(x => `${esc(x.text)} <i>—</i> `).join('')}</span>`).join('')}</div></section>
 
   ${verse ? `<section class="verse">
     <p class="vtext">${esc(verse.text)}</p>
@@ -890,14 +892,6 @@ function boot() {
   const lines = ['Loading your week', 'Reading the signals', greeting()];
   lines.forEach((l, i) => setTimeout(() => { if (!bootDone) st.textContent = l; }, 500 + i * 550));
   setTimeout(endBoot, 2400);
-}
-
-// Desktop only: a small cursor ring that grows over anything clickable.
-if (matchMedia('(pointer: fine)').matches && !reduceMotion) {
-  const c = document.createElement('i'); c.id = 'cursor'; document.body.appendChild(c);
-  let x = 0, y = 0, cx = 0, cy = 0;
-  addEventListener('pointermove', e => { x = e.clientX; y = e.clientY; c.classList.toggle('hot', !!e.target.closest('button, a, [data-act], [data-view], label, input, select, textarea')); });
-  (function loop() { cx += (x - cx) * .22; cy += (y - cy) * .22; c.style.transform = `translate(${cx}px, ${cy}px)`; requestAnimationFrame(loop); })();
 }
 
 (async function start() {

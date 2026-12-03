@@ -1,0 +1,203 @@
+/* tokens.css — Design System "Wayne / Night" (see DESIGN.md). Loaded after styles.css and wins.
+   Wayne = Home briefing: serif, calm, space. Night = app screens: dense, mono labels, hairlines. */
+
+@font-face { font-family: 'Inter'; src: url('assets/fonts/inter.woff2') format('woff2'); font-weight: 400 600; font-display: swap; }
+@font-face { font-family: 'JetBrains Mono'; src: url('assets/fonts/jbmono.woff2') format('woff2'); font-weight: 400 500; font-display: swap; }
+
+:root {
+  --night-0: #07080A; --night-1: #0D0F12; --night-2: #14171B; --night-3: #1B1F24;
+  --line: #23272D; --line-strong: #343A42;
+  --ivory: #ECE6DA; --ivory-2: #B9B3A7; --ivory-3: #7E796F; --ivory-4: #4F4B45;
+  --brass: #B08D57; --brass-hi: #C9A46A; --brass-lo: #6E5836;
+  --oxblood: #6B1E1E; --verdigris: #4E7A6A;
+
+  --serif: 'Cormorant Garamond', Georgia, serif;
+  --sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+
+  --fs-hero: clamp(3rem, 7vw, 6.5rem); --fs-h1: clamp(2.5rem, 5vw, 4.5rem); --fs-h2: clamp(1.75rem, 3vw, 2.75rem);
+  --fs-h3: 1.25rem; --fs-body: 1.0625rem; --fs-small: .875rem; --fs-label: .75rem; --fs-stat: clamp(2.5rem, 6vw, 4.5rem);
+
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px; --s-7: 48px; --s-8: 64px; --s-9: 96px; --s-10: 128px;
+  --ease: cubic-bezier(.2, .7, .2, 1);
+
+  /* Map the old names onto the new palette, so every older rule follows */
+  --bg: var(--night-0); --s1: var(--night-1); --s2: var(--night-2); --s3: var(--night-3); --line2: var(--line-strong);
+  --text: var(--ivory); --muted: var(--ivory-3); --dim: var(--ivory-4);
+  --red: var(--brass); --redglow: transparent;
+  --radius: 8px;
+}
+
+/* ---------- Kill list: no glow, no shadow, no grain, no gradients ---------- */
+*, *::before, *::after { box-shadow: none !important; text-shadow: none !important; }
+body::after { display: none !important; }                 /* film grain */
+html, body { background: var(--night-0) !important; }
+::selection { background: var(--brass-lo); color: var(--ivory); }
+#cursor { display: none !important; }
+
+/* ---------- Base type ---------- */
+html, body { color: var(--ivory-2); font: 400 var(--fs-body)/1.65 var(--sans); -webkit-font-smoothing: antialiased; }
+p { max-width: 38rem; }
+h1, h2, h3, .display { font-family: var(--serif); font-weight: 500; color: var(--ivory); }
+
+/* Labels: mono, uppercase, the only caps on the page */
+.eyebrow, .hero-top, h2.section, .flabel, .kicker, .vref, .fref, .fmeta, .kpi span, .hud span, .legend,
+.tlist li > span, .tline li > span, #clock, .navclock, #saved, #nav button b, .vrules summary, .boot-status, .sign, label {
+  font-family: var(--mono) !important; font-style: normal; font-weight: 500; text-transform: uppercase; letter-spacing: .14em; font-size: var(--fs-label); color: var(--ivory-3); }
+.eyebrow::before { content: none !important; }
+.eyebrow { margin-bottom: var(--s-5); }
+.eyebrow .dim { color: var(--ivory-4); letter-spacing: .1em; }
+label { display: block; font-size: 11px; }
+h2.section { margin: var(--s-8) 0 var(--s-4); }
+h2.section::after { background: var(--line); }
+
+/* Reading and interface text */
+.muted, .dim, .small, .forecast, .vrules ol, p.muted, .votes, .vopt span, .vstatus, .tt {
+  font-family: var(--sans); font-style: normal; letter-spacing: 0; text-transform: none; }
+.muted, p.muted { color: var(--ivory-3); font-size: var(--fs-small); line-height: 1.55; }
+.dim { color: var(--ivory-4); }
+.small { font-size: var(--fs-small); }
+
+/* Display: Cormorant, sentence case, calm */
+.headline, .life p, .reminder p, .vtext, .order p, .mname, .lt, .ideal .vision, .vision, .greet, .uprompt, .mtrack span, h2, .big {
+  font-family: var(--serif); text-transform: none !important; color: var(--ivory); letter-spacing: -.01em; }
+.order p, .lesson p, .ident p { font-family: var(--sans); font-size: var(--fs-body); font-weight: 400; color: var(--ivory-2); line-height: 1.65; letter-spacing: 0; }
+.order p:first-of-type { font-family: var(--serif); font-size: clamp(1.5rem, 3vw, 2rem); line-height: 1.25; color: var(--ivory); font-weight: 500; }
+.lt { font-size: var(--fs-h2); font-weight: 500; line-height: 1.1; margin: 0 0 var(--s-4); }
+.life p { font-size: var(--fs-h1); font-weight: 500; line-height: 1.02; letter-spacing: -.015em; }
+.reminder p { font-size: var(--fs-h2); font-weight: 500; font-style: normal; line-height: 1.1; color: var(--ivory-3); }
+.vtext { font-size: var(--fs-h2); font-style: normal; font-weight: 500; line-height: 1.15; }
+.vtext::before { content: none !important; }
+.mname { font-size: var(--fs-h2); font-weight: 500; line-height: 1.1; }
+.greet { font-size: 1.5rem; font-style: italic; font-weight: 500; color: var(--ivory-2); }
+.mday b, .kpi b, .align b, .btime, .hud b, .sr-in b { font-family: var(--serif); font-weight: 500; color: var(--ivory); letter-spacing: -.02em; }
+
+/* ---------- Layout: hairlines over boxes, generous space ---------- */
+main { --gut: 20px; max-width: 760px; padding: var(--s-6) var(--gut) var(--s-9); }
+@media (min-width: 900px) { main { --gut: 48px; max-width: 1000px; padding: var(--s-8) var(--gut) var(--s-10); } }
+main > section, main > section:not(.hero):not(.marquee):not(.hud) {
+  background: none !important; border: 0 !important; border-top: 1px solid var(--line) !important; border-radius: 0;
+  padding: var(--s-8) 0 !important; margin: 0 !important; }
+main > section::before, main > section::after { content: none !important; }
+main > section.hero, main > section.marquee, main > section.hud { border-top: 0 !important; }
+@media (min-width: 900px) {
+  /* Wayne asymmetry: label in a narrow left column, content to the right */
+  main > section:not(.hero):not(.marquee):not(.hud):not(.vhz):not(.vtimeline):not(.projwrap) { display: grid; grid-template-columns: 180px minmax(0, 1fr); column-gap: var(--s-6); }
+  main > section:not(.hero):not(.marquee):not(.hud) > .eyebrow { grid-column: 1; grid-row: 1 / span 20; align-self: start; flex-direction: column; align-items: flex-start; gap: var(--s-2); padding-top: .55em; }
+  main > section:not(.hero):not(.marquee):not(.hud) > :not(.eyebrow) { grid-column: 2; }
+}
+@media (min-width: 1280px) {
+  body[data-screen="home"] main { max-width: 1240px; column-gap: var(--s-8); }
+  body[data-screen="home"] main > section:not(.hero):not(.marquee):not(.hud) { display: block; }
+}
+
+/* Cards: Night surfaces, no shadow, small radius */
+.card { background: var(--night-2); border: 1px solid var(--line); border-radius: 8px; padding: var(--s-5); transition: border-color .3s var(--ease), background .3s var(--ease); }
+@media (hover: hover) { .card:hover { border-color: var(--line-strong); } }
+.vcard { background: var(--night-2); border: 1px solid var(--line); border-radius: 4px; }
+
+/* ---------- Hero (Wayne) ---------- */
+.hero { border-bottom: 0; }
+.hero-shade { background: linear-gradient(180deg, rgba(7,8,10,.55) 0%, rgba(7,8,10,.15) 35%, rgba(7,8,10,.85) 82%, var(--night-0) 100%) !important; }
+.hero-bg, .wpic, .vpic, .gimg { filter: grayscale(1) contrast(1.1) brightness(.85); }
+.hero-top span:first-child::before { content: none !important; }
+.headline { font-family: var(--serif); font-size: var(--fs-hero); font-weight: 500; line-height: .95; letter-spacing: -.02em; color: var(--ivory); }
+.headline span, .headline span:not(:last-child), .headline span:last-child { color: var(--ivory); -webkit-text-stroke: 0; font-style: normal; font-weight: 500; }
+.headline span.tone { color: var(--ivory-3); font-style: italic; }
+.kicker { color: var(--ivory-3); margin-bottom: var(--s-4); }
+
+/* Stats row: Cormorant numbers, mono labels, vertical hairlines */
+.hud { background: none; border: 0; border-bottom: 1px solid var(--line); margin: 0 !important; padding: var(--s-6) 0 !important; }
+.hud div { border-left: 1px solid var(--line); padding: 0 var(--s-5); }
+.hud div:first-child { border-left: 0; padding-left: 0; }
+.hud b { font-size: clamp(1.6rem, 4vw, 2.6rem); line-height: 1; margin-top: 0; order: -1; }
+.hud div { display: flex; flex-direction: column; gap: var(--s-2); }
+.hud div:nth-child(2) b { color: var(--brass); }
+body[data-screen="home"] main > .hud { margin-left: 0 !important; margin-right: 0 !important; }
+@media (max-width: 600px) { .hud { grid-template-columns: repeat(2, 1fr); row-gap: var(--s-5); } .hud div:nth-child(3) { border-left: 0; padding-left: 0; } }
+
+/* Marquee: slow, quiet */
+.marquee { -webkit-mask: none; mask: none; border-bottom: 1px solid var(--line); padding: var(--s-6) 0 !important; margin: 0 calc(-1 * var(--gut)) !important; }
+.mtrack { animation-duration: 140s; }
+.mtrack span { color: var(--ivory-4); font-size: clamp(1.75rem, 4vw, 2.75rem); font-weight: 500; }
+.mtrack i { color: var(--ivory-4); font-size: .5em; }
+
+/* ---------- Buttons ---------- */
+.btn { font: 500 15px/1 var(--sans) !important; letter-spacing: 0; text-transform: none; border-radius: 2px; min-height: 46px; padding: 14px 24px;
+  background: transparent; color: var(--ivory); border: 1px solid var(--line-strong); transition: border-color .3s var(--ease), background .3s var(--ease), color .3s var(--ease); }
+.btn.primary { background: var(--ivory); color: var(--night-0); border-color: var(--ivory); }
+.btn.primary::after { content: none; }
+.btn.danger { background: var(--oxblood); border-color: var(--oxblood); color: var(--ivory); }
+@media (hover: hover) {
+  .btn:hover { background: transparent; color: var(--ivory); border-color: var(--ivory-3); }
+  .btn.primary:hover { background: var(--brass-hi); border-color: var(--brass-hi); color: var(--night-0); }
+}
+.btn:active { transform: none; }
+.ghost { font: 500 14px/1 var(--sans); letter-spacing: 0; text-transform: none; border-radius: 2px; border: 1px solid rgba(236,230,218,.35); background: rgba(7,8,10,.45); color: var(--ivory); }
+@media (hover: hover) { .ghost:hover { background: rgba(7,8,10,.7); border-color: var(--ivory); color: var(--ivory); } }
+
+/* Text action: mono, arrow, full underline */
+.link { font: 500 var(--fs-label)/1.4 var(--mono) !important; text-transform: uppercase; letter-spacing: .14em; color: var(--ivory); background: none; border: 0;
+  border-bottom: 1px solid var(--line-strong); padding: 0 0 3px; cursor: pointer; transition: border-color .3s var(--ease); }
+.link::after { content: ' →'; display: inline-block; transition: transform .3s var(--ease); }
+@media (hover: hover) { .link:hover { color: var(--ivory); border-color: var(--brass); } .link:hover::after { transform: translateX(4px); } }
+
+/* Segments, chips, toggles: Night instruments */
+.seg { border-radius: 2px; }
+.seg button { font: 500 13px/1 var(--sans); letter-spacing: 0; text-transform: none; border-radius: 2px; }
+.seg button.on { background: var(--night-3); color: var(--ivory); box-shadow: inset 0 -1px 0 var(--brass) !important; }
+.chip { font: 500 13px/1 var(--sans); letter-spacing: 0; text-transform: none; border-radius: 999px; }
+.chip.sel { border-color: var(--brass); color: var(--ivory); background: transparent; }
+.toggle { font: 400 15px/1.3 var(--sans); letter-spacing: 0; text-transform: none; }
+
+/* Forms */
+input, select, textarea { background: var(--night-1) !important; border: 1px solid var(--line) !important; border-radius: 2px !important; min-height: 48px;
+  font: 400 16px/1.4 var(--sans) !important; color: var(--ivory) !important; }
+textarea { min-height: 96px; }
+input[type="range"] { min-height: 0; border: 0 !important; background: none !important; accent-color: var(--brass); }
+input:focus, select:focus, textarea:focus { border-color: var(--brass) !important; outline: none; }
+
+/* State: brass only where it means something */
+.tail i, .gbar i { background: var(--brass) !important; }
+.tlist li.p4 .tick { border-color: var(--brass); }
+.tick:active { background: var(--brass); border-color: var(--brass); }
+.up { color: var(--verdigris) !important; }
+.down, .late { color: #A65A4E !important; }
+.vstatus.open i, .tline li.tnow::before { background: var(--brass); }
+.tline li.tnow span, .tline li.tnow b { color: var(--brass); }
+
+/* ---------- Navigation ---------- */
+#top { background: rgba(7,8,10,.85) !important; backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); height: 64px; }
+.brand { font: 600 20px/1 var(--serif) !important; letter-spacing: .02em; color: var(--ivory); }
+.brand span, .boot-name span { color: var(--ivory-3); font-weight: 500; }
+#nav { background: var(--night-0) !important; border-right: 1px solid var(--line); padding-left: var(--s-6); padding-right: var(--s-5); }
+#nav .brand { font-size: 24px !important; }
+#nav button { font: 500 15px/1.2 var(--sans); font-style: normal; color: var(--ivory-3); padding: 12px 0; gap: var(--s-4); letter-spacing: 0; }
+#nav button b { color: var(--ivory-4); font-size: 11px; }
+#nav button::before { content: none; }
+#nav button.on { color: var(--ivory); padding-left: 0; }
+#nav button.on b { color: var(--brass); }
+@media (hover: hover) { #nav button:hover { color: var(--ivory); padding-left: 0; } }
+#nav button span, #nav button { text-decoration: none; }
+#nav button.on { text-decoration: underline; text-decoration-color: var(--brass); text-decoration-thickness: 1px; text-underline-offset: 6px; }
+#nav .navset { font-size: 15px; }
+
+/* ---------- Footer sign-off: big quiet wordmark ---------- */
+.sign { border-top: 1px solid var(--line); padding: var(--s-8) 0 var(--s-6); text-align: left; color: var(--ivory-3); }
+.sign::after { content: 'Jadon OS'; display: block; margin-top: var(--s-6); font: 500 clamp(4rem, 14vw, 10rem)/.9 var(--serif); letter-spacing: -.02em; text-transform: none; color: var(--ivory-4); opacity: .5; }
+
+/* ---------- Motion: settle, don't perform ---------- */
+main.enter > * { animation: settle .7s var(--ease) both !important; animation-delay: calc(var(--i, 0) * 80ms) !important; }
+@keyframes settle { from { opacity: 0; transform: translateY(12px) } to { opacity: 1; transform: none } }
+.headline span { animation-duration: .7s !important; }
+@media (prefers-reduced-motion: reduce) {
+  main.enter > * { animation: fade .2s both !important; }
+  @keyframes fade { from { opacity: 0 } to { opacity: 1 } }
+  .mtrack { animation: none; }
+}
+
+/* Boot screen in the new palette */
+#boot { background: var(--night-0); }
+.boot-glow, .boot-cross { display: none; }
+.boot-name { font: 500 44px/1 var(--serif); letter-spacing: .02em; color: var(--ivory); }
+.boot-line i { background: var(--brass); }
