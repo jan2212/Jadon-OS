@@ -351,3 +351,9 @@ body.gw-open { overflow: hidden; }
   .gw-body section:last-child { border-bottom: 0; }
   .gw-lead { padding: var(--s-7) 0 var(--s-6); }
 }
+
+/* Book reading aloud */
+.blisten { margin-top: var(--s-5); align-items: center; gap: var(--s-4); }
+.prin, #bk-lens, #bk-thesis, #bk-quote, #bk-os { transition: opacity .5s var(--ease); }
+body.reading-book .prin:not(.vreading), body.reading-book main section:not(.bookhead):not(.vreading):not(:has(.vreading)) { opacity: .35; }
+.prin.vreading .pn { color: var(--brass-hi); }

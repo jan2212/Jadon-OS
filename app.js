@@ -217,7 +217,14 @@ function boldVoice() {
   return vs.sort((a, b) => score(b) - score(a))[0] || null;
 }
 
-let speaking = false;
+let speaking = false, speakingBook = null;
+// Mark the part being read (book pages): highlight it and keep it on screen.
+function vMark(id) {
+  document.querySelectorAll('.vreading').forEach(el => el.classList.remove('vreading'));
+  const el = id && document.getElementById(id);
+  if (el) { el.classList.add('vreading'); el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+  document.body.classList.toggle('reading-book', !!el);
+}
 function say(lines) {
   if (!('speechSynthesis' in window)) return alert('Speech is not available in this browser.');
   speechSynthesis.cancel();
@@ -226,7 +233,8 @@ function say(lines) {
   let i = 0;
   const next = () => {
     if (!speaking || i >= lines.length) { speaking = false; voiceUI(); return; }
-    const [text, pause] = lines[i++];
+    const [text, pause, mark] = lines[i++];
+    vMark(mark);
     const u = new SpeechSynthesisUtterance(text);
     if (v) { u.voice = v; u.lang = v.lang; }
     u.pitch = Number(s.voicePitch); u.rate = Number(s.voiceRate); u.volume = 1;
@@ -271,7 +279,7 @@ async function sayPremium(lines) {
     for (let i = 0; i < lines.length; i++) {
       const blob = await clips[i];
       if (!speaking) return;
-      voiceUI(); if (i === 0) vMsg('Premium voice working.');
+      voiceUI(); vMark(lines[i][2]); if (i === 0) vMsg('Premium voice working.');
       const url = URL.createObjectURL(blob);
       player.src = url;
       await new Promise((res, rej) => { player.onended = res; player.onerror = () => rej(new Error('playback')); player.play().catch(rej); });
@@ -298,6 +306,8 @@ function stopVoice() {
 function voiceUI(label) {
   const b = document.querySelector('[data-act="speak"]');
   if (b && b.lastChild) b.lastChild.textContent = ' ' + (label || (speaking ? 'Stop' : 'Brief me'));
+  document.querySelectorAll('[data-act="bookSpeak"]').forEach(x => { const on = speaking && speakingBook === x.dataset.id; x.lastElementChild.textContent = on ? (label || 'Stop') : 'Listen'; });
+  if (!speaking) { vMark(null); speakingBook = null; }
 }
 
 // Written for the ear: short sentences, natural pauses, nothing a voice stumbles on.
@@ -318,6 +328,7 @@ function briefScript() {
 }
 function speak() {
   if (speaking) return stopVoice();   // tap again to stop
+  speakingBook = null;
   const lines = briefScript();
   if (premiumOn()) sayPremium(lines); else say(lines);
 }

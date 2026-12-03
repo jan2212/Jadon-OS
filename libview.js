@@ -49,6 +49,20 @@ function bookList() {
   }).join('')}`;
 }
 
+// Written for the ear: the book's distilled content, in order, with pauses. The third value marks what's being read.
+function bookScript(b) {
+  const s = t => String(t || '').replace(/\s+/g, ' ').trim().replace(/([^.!?…"'”])$/, '$1.');
+  const ear = t => s(t).replace(/(\d+):(\d+)/g, '$1, verse $2').replace(/\be\.g\./g, 'for example').replace(/\bi\.e\./g, 'that is');
+  return [
+    [`${s(b.title)} By ${s(b.author)}`, 900],
+    b.lens && [`How to hold this book. ${ear(b.lens)}`, 900, 'bk-lens'],
+    [`The argument. ${ear(b.thesis)}`, 1000, 'bk-thesis'],
+    b.quote && [`In the author's words. ${ear(b.quote[0])}`, 1000, 'bk-quote'],
+    ...b.principles.flatMap((p, i) => [[`Principle ${i + 1}. ${ear(p.t)} ${ear(p.x)}`, 500, 'bk-p' + i], [`Apply it. ${ear(p.a)}`, 1000, 'bk-p' + i]]),
+    [`In Jadon OS. ${ear(b.os)}`, 0, 'bk-os'],
+  ].filter(Boolean);
+}
+
 function bookDetail(b) {
   const me = libBook(b.id), off = state.library.off.includes(b.id);
   const codeRefs = CODE.filter(c => c.from.includes(b.id));
@@ -57,15 +71,17 @@ function bookDetail(b) {
     <div class="eyebrow">${PILLARS[b.pillar]}</div>
     <h1 class="btitle">${esc(b.title)}</h1>
     <div class="bauthor">${esc(b.author)}</div>
+    <div class="row blisten"><button class="ghost" data-act="bookSpeak" data-id="${b.id}"><svg viewBox="0 0 24 24" width="14" height="14"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg> <span>${speaking && speakingBook === b.id ? 'Stop' : 'Listen'}</span></button>
+      <span class="dim small">About ${Math.max(1, Math.round(bookScript(b).reduce((a, [t]) => a + t.split(' ').length, 0) / 150))} min</span></div>
   </section>
-  ${b.lens ? `<section class="lens"><div class="eyebrow">How to hold this book</div><p>${esc(b.lens)}</p></section>` : ''}
-  <section><div class="eyebrow">The argument</div><p class="thesis">${esc(b.thesis)}</p></section>
-  ${b.quote ? `<section class="verse"><p class="vtext">${esc(b.quote[0])}</p><div class="vref">${esc(b.author)} · ${esc(b.quote[1])}</div></section>` : ''}
+  ${b.lens ? `<section class="lens" id="bk-lens"><div class="eyebrow">How to hold this book</div><p>${esc(b.lens)}</p></section>` : ''}
+  <section id="bk-thesis"><div class="eyebrow">The argument</div><p class="thesis">${esc(b.thesis)}</p></section>
+  ${b.quote ? `<section class="verse" id="bk-quote"><p class="vtext">${esc(b.quote[0])}</p><div class="vref">${esc(b.author)} · ${esc(b.quote[1])}</div></section>` : ''}
   <section><div class="eyebrow">Principles</div>
-    ${b.principles.map((p, i) => `<div class="prin"><div class="pn">${String(i + 1).padStart(2, '0')}</div><div>
+    ${b.principles.map((p, i) => `<div class="prin" id="bk-p${i}"><div class="pn">${String(i + 1).padStart(2, '0')}</div><div>
       <h3>${esc(p.t)}</h3><p>${esc(p.x)}</p><p class="apply"><b>Apply.</b> ${esc(p.a)}</p></div></div>`).join('')}
   </section>
-  <section><div class="eyebrow">In Jadon OS</div><p>${esc(b.os)}</p>
+  <section id="bk-os"><div class="eyebrow">In Jadon OS</div><p>${esc(b.os)}</p>
     ${codeRefs.length ? `<p class="dim small">Feeds The Code: ${codeRefs.map(c => `${c.n}. ${esc(c.law)}`).join(' · ')}</p>` : ''}</section>
   <section><div class="eyebrow">Your reading</div>
     <div class="seg small">${['unread', 'reading', 'read'].map(s => `<button class="${me.status === s ? 'on' : ''}" data-act="libStatus" data-id="${b.id}" data-v="${s}">${s}</button>`).join('')}</div>
@@ -80,6 +96,13 @@ function bookDetail(b) {
 
 Object.assign(ACTIONS, {
   libSeg: b => { libSeg = b.dataset.v; libOpen = null; draft = null; render(false); },
+  bookSpeak: b => {
+    if (speaking) { const same = speakingBook === b.dataset.id; stopVoice(); if (same) return; }
+    const book = BOOKS.find(x => x.id === b.dataset.id); speakingBook = book.id;
+    const lines = bookScript(book);
+    if ('mediaSession' in navigator) try { navigator.mediaSession.metadata = new MediaMetadata({ title: book.title, artist: book.author, album: 'Jadon OS · Library' }); } catch (e) { /* optional */ }
+    if (premiumOn()) sayPremium(lines); else say(lines);
+  },
   libBook: b => { libSeg = 'books'; libOpen = b.dataset.id; if (view !== 'library') view = 'library'; render(true); window.scrollTo(0, 0); },
   libBack: () => { libOpen = null; render(false); },
   libStatus: b => {
