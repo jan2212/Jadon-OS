@@ -2,6 +2,12 @@
 // Change SECRET inside Apps Script only. Never put your real secret back into this file on GitHub.
 const SECRET = 'CHANGE-ME-to-a-long-random-string';
 
+// ---- Todoist (optional). Script property:
+//   TODOIST_TOKEN       Todoist → Settings → Integrations → Developer → API token
+// ---- Premium voice, ElevenLabs (optional). Script properties:
+//   ELEVENLABS_API_KEY  elevenlabs.io → Profile → API keys
+//   ELEVEN_VOICE_ID     the voice to use (Jadon OS → Settings → Voice → "List my voices" shows the IDs)
+//   ELEVEN_MODEL        optional, default eleven_multilingual_v2
 // ---- Notion (optional). Set these in Apps Script → Project Settings → Script properties: ----
 //   NOTION_TOKEN     your Notion integration secret (starts with ntn_ or secret_)
 //   NOTION_TASKS_DB  the ID of your tasks database           (optional)
@@ -13,10 +19,12 @@ function doPost(e) {
   try { body = JSON.parse(e.postData.contents); } catch (err) { return out({ ok:false, error:'bad json' }); }
   if (body.secret !== SECRET) return out({ ok:false, error:'bad secret' });
 
-  if (body.action === 'notion') {
-    try { return out({ ok:true, tasks: notionTasks(), feed: notionFeed() }); }
-    catch (err) { return out({ ok:false, error: String(err.message || err) }); }
-  }
+  try {
+    if (body.action === 'notion') return out({ ok:true, feed: notionFeed() });
+    if (body.action === 'todoist') return out(todoist(body));
+    if (body.action === 'tts') return out(tts(body));
+    if (body.action === 'voices') return out(voices());
+  } catch (err) { return out({ ok:false, error: String(err.message || err) }); }
 
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   writeTable(ss, 'Days', body.days || []);
@@ -65,27 +73,54 @@ function queryDb(id) {
 const plain = arr => (arr || []).map(t => t.plain_text).join('');
 function findProp(props, test) { return Object.keys(props).map(k => ({ k, v: props[k] })).find(test); }
 
-// Tasks: works with most task databases. It finds the title, the first date property,
-// and a Status / Done / checkbox property automatically.
-function notionTasks() {
-  const id = prop('NOTION_TASKS_DB');
-  if (!id) return [];
-  const today = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
-  const doneWords = /^(done|complete|completed|finished|shipped|archived|cancelled|canceled)$/i;
-  return queryDb(id).map(p => {
-    const P = p.properties;
-    const title = findProp(P, x => x.v.type === 'title');
-    const date = findProp(P, x => x.v.type === 'date');
-    const stat = findProp(P, x => x.v.type === 'status') || findProp(P, x => x.v.type === 'select' && /status|state/i.test(x.k));
-    const box = findProp(P, x => x.v.type === 'checkbox' && /done|complete/i.test(x.k));
-    const statusName = stat ? ((stat.v.status || stat.v.select || {}).name || '') : '';
-    const done = (box && box.v.checkbox) || doneWords.test(statusName);
-    const due = date && date.v.date ? date.v.date.start.slice(0, 10) : '';
-    return { title: title ? plain(title.v.title) : '(untitled)', due, status: statusName, done, url: p.url };
-  })
-  .filter(t => !t.done && (!t.due || t.due <= today))       // open, and due today, overdue or undated
-  .sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999'))
-  .slice(0, 12);
+// ================= Todoist =================
+function todoist(body) {
+  const token = prop('TODOIST_TOKEN');
+  if (!token) throw new Error('TODOIST_TOKEN is not set in Script properties');
+  const h = { Authorization: 'Bearer ' + token };
+  if (body.op === 'close') {
+    const r = UrlFetchApp.fetch('https://api.todoist.com/api/v1/tasks/' + encodeURIComponent(body.id) + '/close',
+      { method: 'post', headers: h, muteHttpExceptions: true });
+    if (r.getResponseCode() >= 300) throw new Error('Todoist: ' + r.getResponseCode());
+    return { ok: true };
+  }
+  const q = body.query || 'today | overdue';
+  let tasks = [], cursor = '';
+  for (let i = 0; i < 3; i++) {
+    const r = UrlFetchApp.fetch('https://api.todoist.com/api/v1/tasks/filter?limit=200&query=' + encodeURIComponent(q) +
+      (cursor ? '&cursor=' + encodeURIComponent(cursor) : ''), { headers: h, muteHttpExceptions: true });
+    if (r.getResponseCode() !== 200) throw new Error('Todoist: ' + r.getResponseCode() + ' ' + r.getContentText().slice(0, 120));
+    const j = JSON.parse(r.getContentText());
+    tasks = tasks.concat(j.results || []);
+    cursor = j.next_cursor; if (!cursor) break;
+  }
+  return { ok: true, tasks: tasks.map(t => ({ id: t.id, title: t.content, pri: t.priority,
+    due: t.due ? String(t.due.date).slice(0, 10) : '', recurring: !!(t.due && t.due.is_recurring) })) };
+}
+
+// ================= ElevenLabs voice =================
+function tts(body) {
+  const key = prop('ELEVENLABS_API_KEY');
+  if (!key) throw new Error('ELEVENLABS_API_KEY is not set in Script properties');
+  const voice = body.voice || prop('ELEVEN_VOICE_ID');
+  if (!voice) throw new Error('ELEVEN_VOICE_ID is not set in Script properties');
+  const text = String(body.text || '').slice(0, 2500);
+  const r = UrlFetchApp.fetch('https://api.elevenlabs.io/v1/text-to-speech/' + voice + '?output_format=mp3_44100_128', {
+    method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: { 'xi-api-key': key },
+    payload: JSON.stringify({ text, model_id: prop('ELEVEN_MODEL') || 'eleven_multilingual_v2',
+      voice_settings: { stability: 0.45, similarity_boost: 0.8, style: 0.15, use_speaker_boost: true } }),
+  });
+  if (r.getResponseCode() !== 200) throw new Error('ElevenLabs: ' + r.getResponseCode() + ' ' + r.getContentText().slice(0, 160));
+  return { ok: true, audio: Utilities.base64Encode(r.getBlob().getBytes()) };
+}
+
+function voices() {
+  const key = prop('ELEVENLABS_API_KEY');
+  if (!key) throw new Error('ELEVENLABS_API_KEY is not set in Script properties');
+  const r = UrlFetchApp.fetch('https://api.elevenlabs.io/v1/voices', { headers: { 'xi-api-key': key }, muteHttpExceptions: true });
+  if (r.getResponseCode() !== 200) throw new Error('ElevenLabs: ' + r.getResponseCode());
+  return { ok: true, voices: (JSON.parse(r.getContentText()).voices || []).map(v => ({ id: v.voice_id, name: v.name,
+    desc: [v.labels && v.labels.gender, v.labels && v.labels.accent, v.labels && v.labels.description].filter(Boolean).join(' · ') })) };
 }
 
 // Feed database columns: Text (title) · Kind (select: Verse / Speak life / Headline / Reminder)

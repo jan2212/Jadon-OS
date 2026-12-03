@@ -14,12 +14,15 @@ const Storage = (() => {
         mono: true,                         // show images in black and white
         sound: true,                        // sounds + vibration on wins
         voiceName: '', voicePitch: 0.6, voiceRate: 0.88,   // Brief me voice: '' = auto-pick deepest
-        notionOn: false,                    // show Notion tasks on Home
+        todoistOn: false, todoistQuery: 'today | overdue',   // Todoist tasks on Home
+        voiceMode: 'device',                // 'premium' = ElevenLabs via your Apps Script, 'device' = phone voice
+        elevenVoice: '', elevenVoiceName: '', voicePrep: false,
         sheetUrl: '', sheetSecret: '', lastSync: '',
       },
       days: {}, projects: [], weekly: [],
       feed: defaultFeed(),
-      notion: null,                         // { tasks: [], at: ISO } cached from last fetch
+      todoist: null,                        // { tasks: [], at: ISO } cached from last fetch
+      vision: { text: '', items: [], created: '' },   // Vision Board (vision.js)
       ideal: defaultIdeal(),                // vision, identities, patterns (become.js)
       goals: [],                            // WOOP goals
       unlocked: {},                         // achievement id → date earned
@@ -40,7 +43,8 @@ const Storage = (() => {
         feed.items.unshift({ id: 'm' + Date.now().toString(36) + i, kind: 'verse', text: t.text, ref: t.ref, tags: [], on: true, star: true, src: 'me' }));
     }
     delete settings.truths;
-    return { settings, days: o.days || {}, projects: o.projects || [], weekly: o.weekly || [], feed, notion: o.notion || null,
+    return { settings, days: o.days || {}, projects: o.projects || [], weekly: o.weekly || [], feed, todoist: o.todoist || null,
+      vision: o.vision || { text: (o.ideal && o.ideal.vision) || '', items: [], created: '' },
       ideal: { ...d.ideal, ...(o.ideal || {}) }, goals: o.goals || [], unlocked: o.unlocked || {}, regulate: o.regulate || [],
       library: { off: [], books: {}, ...(o.library || {}) } };
   }
@@ -89,23 +93,26 @@ const Storage = (() => {
   const sync = async state => (await call(state, { days: dayRows(state), projects: state.projects, weekly: state.weekly,
     goals: state.goals.map(({ entries, ...g }) => ({ ...g, entries: entries.length })), regulate: state.regulate })).at;
   const notion = state => call(state, { action: 'notion' });
+  const todoist = (state, extra) => call(state, { action: 'todoist', query: state.settings.todoistQuery, ...extra });
+  const tts = (state, text) => call(state, { action: 'tts', text, voice: state.settings.elevenVoice || undefined });
+  const voices = state => call(state, { action: 'voices' });
 
-  return { load, save, normalize, persist, csv, download, sync, notion };
+  return { load, save, normalize, persist, csv, download, sync, notion, todoist, tts, voices, call };
 })();
 
 // Your own images, stored on the phone in IndexedDB (they're too big for normal storage).
 const ImageStore = (() => {
   let dbp;
   const db = () => dbp || (dbp = new Promise((res, rej) => {
-    const r = indexedDB.open('jadonos-images', 1);
-    r.onupgradeneeded = () => r.result.createObjectStore('img');
+    const r = indexedDB.open('jadonos-images', 2);
+    r.onupgradeneeded = () => { for (const n of ['img', 'audio']) if (!r.result.objectStoreNames.contains(n)) r.result.createObjectStore(n); };
     r.onsuccess = () => res(r.result);
     r.onerror = () => rej(r.error);
   }));
-  async function run(mode, fn) {
+  async function run(mode, fn, store = 'img') {
     const d = await db();
     return new Promise((res, rej) => {
-      const t = d.transaction('img', mode), req = fn(t.objectStore('img'));
+      const t = d.transaction(store, mode), req = fn(t.objectStore(store));
       t.oncomplete = () => res(req && req.result);
       t.onerror = () => rej(t.error);
     });
@@ -124,5 +131,8 @@ const ImageStore = (() => {
     get: id => run('readonly', s => s.get(id)),
     del: id => run('readwrite', s => s.delete(id)),
     shrink,
+    // Premium voice clips, cached so each line is only paid for once.
+    getAudio: id => run('readonly', s => s.get(id), 'audio'),
+    putAudio: (id, blob) => run('readwrite', s => s.put(blob, id), 'audio'),
   };
 })();

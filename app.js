@@ -24,14 +24,12 @@ function save() {
   savedTimer = setTimeout(() => el.classList.remove('show'), 1100);
 }
 
-const VIEWS = { home: viewHome, log: viewLog, become: viewBecome, stats: viewStats, steady: viewSteady, library: viewLibrary, settings: viewSettings };
+const VIEWS = { home: viewHome, log: viewLog, vision: viewVision, become: viewBecome, stats: viewStats, steady: viewSteady, library: viewLibrary, settings: viewSettings };
 const ALIAS = { projects: 'become', review: 'stats', feed: 'library' };
 
 function render(animate) {
   if (curDate > today()) curDate = today();
-  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.view === view));
-  $('#gear').classList.toggle('on', view === 'settings');
-  moveIndicator();
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.view === view));
   document.body.dataset.screen = view;
   document.body.classList.toggle('mono', !!state.settings.mono);
   const m = $('#main');
@@ -46,16 +44,9 @@ function go(v) {
   v = ALIAS[v] || v;
   steadyStop();
   if (v === 'steady' && ['breathe', 'urge'].includes(sMode)) sMode = 'after';   // timers stopped; go straight to re-rating
-  view = v; stopOpen = null; draft = null; bEdit = null; bDraft = null;
+  view = v; stopOpen = null; draft = null; bEdit = null; bDraft = null; vDraft = null;
+  document.body.classList.remove('menu');
   render(true); window.scrollTo(0, 0);
-}
-
-function moveIndicator() {
-  const b = $('#tabs button.on'), ind = $('#ind');
-  if (!b) { ind.style.opacity = 0; return; }
-  ind.style.opacity = 1;
-  ind.style.width = b.offsetWidth * 0.5 + 'px';
-  ind.style.transform = `translateX(${b.offsetLeft + b.offsetWidth * 0.25}px)`;
 }
 
 function countUp() {
@@ -88,15 +79,17 @@ function viewHome() {
   const verse = pickContent(state.feed, 'verse', seed, tags);
   const life = pickContent(state.feed, 'life', seed, tags);
   const rem = pickContent(state.feed, 'reminder', seed, tags);
-  const pool = wallPool(state.feed);
-  const wall = pool.length ? pool[hash(seed + 'wall') % pool.length] : null;
+  // The hero is your vision, not a slot machine: one Vision Board image per week. ↻ doesn't change it.
+  const vpool = visionWalls();
+  const pool = vpool.length ? vpool : wallPool(state.feed);
+  const wall = pool.length ? pool[hash(weekStart(t) + 'wall') % pool.length] : null;
   const order = buddyLine(state, st);
   const e = state.days[t] || {};
   const hour = new Date().getHours();
   const morningDone = !!e.wake, eveningDone = e.morale !== undefined && e.output !== undefined;
   const sunday = parseKey(t).getDay() === 0;
   const reviewDone = state.weekly.some(w => w.week === weekStart(t) && w.saved);
-  const tasks = state.settings.notionOn && state.notion ? state.notion.tasks || [] : null;
+  const tasks = state.settings.todoistOn && state.todoist ? sortTasks(state.todoist.tasks || []) : null;
   const lesson = pickLesson(seed, tags);
   brief = { greet: greeting(), head, verse, life, lesson, order: st.spirit.pornProblem && focus === 'spirit' ? '' : order, tasks };
 
@@ -187,9 +180,12 @@ function viewHome() {
   </section>
 
   ${tasks ? `<section class="tasks">
-    <div class="eyebrow">Notion <span class="dim">· ${tasks.length} open · ${state.notion.at ? new Date(state.notion.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}</span>
-      <button class="link" data-act="notionRefresh">Refresh</button></div>
-    ${tasks.length ? `<ul class="tlist">${tasks.map(x => `<li><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a>${x.due ? `<span class="${x.due < t ? 'late' : 'dim'}">${x.due < t ? 'overdue' : x.due === t ? 'today' : esc(x.due)}</span>` : ''}</li>`).join('')}</ul>` : '<p class="muted">Nothing due. Clear deck.</p>'}
+    <div class="eyebrow">Todoist <span class="dim">· ${tasks.length} open · ${state.todoist.at ? new Date(state.todoist.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}</span>
+      <button class="link" data-act="tdRefresh">Refresh</button></div>
+    ${tasks.length ? `<ul class="tlist">${tasks.slice(0, 12).map(x => `<li class="p${x.pri || 1}">
+      <button class="tick" data-act="tdClose" data-id="${esc(x.id)}" aria-label="Complete"></button>
+      <span class="tt">${esc(x.title)}</span>${x.due ? `<span class="${x.due < t ? 'late' : 'dim'}">${x.due < t ? 'overdue' : x.due === t ? 'today' : esc(x.due)}</span>` : ''}</li>`).join('')}</ul>
+      ${tasks.length > 12 ? `<p class="muted">+${tasks.length - 12} more in Todoist.</p>` : ''}` : '<p class="muted">Nothing due. Clear deck.</p>'}
   </section>` : ''}
 
   ${rem ? `<section class="reminder"><div class="eyebrow">Rule</div><p>${esc(rem.text)}</p></section>` : ''}
@@ -234,33 +230,104 @@ function say(lines) {
   speaking = true;
   let i = 0;
   const next = () => {
-    if (!speaking || i >= lines.length) { speaking = false; return; }
+    if (!speaking || i >= lines.length) { speaking = false; voiceUI(); return; }
     const [text, pause] = lines[i++];
     const u = new SpeechSynthesisUtterance(text);
     if (v) { u.voice = v; u.lang = v.lang; }
     u.pitch = Number(s.voicePitch); u.rate = Number(s.voiceRate); u.volume = 1;
     u.onend = () => setTimeout(next, pause);
-    u.onerror = () => { speaking = false; };
+    u.onerror = () => { speaking = false; voiceUI(); };
     speechSynthesis.speak(u);
   };
+  voiceUI();
   next();
 }
 
-function speak() {
-  if (speaking) { speaking = false; speechSynthesis.cancel(); return; }   // tap again to stop
-  const b = brief;
-  say([
-    [b.greet, 700],
-    b.head && [b.head.text.replace(/[.’']/g, ''), 1100],
-    b.verse && [b.verse.text, 400],
-    b.verse && [b.verse.ref.replace(':', ', verse '), 1000],
-    b.life && [b.life.text, 1000],
-    b.lesson && [`Today's lesson, from ${b.lesson.book.title}. ${b.lesson.t}. ${b.lesson.x}`, 500],
-    b.lesson && [`Apply today: ${b.lesson.a}`, 1000],
-    b.order && [b.order, 800],
-    b.tasks && b.tasks.length && [`You have ${b.tasks.length} open task${b.tasks.length > 1 ? 's' : ''}. First: ${b.tasks[0].title}.`, 600],
+// ---------- Premium voice: ElevenLabs through your Apps Script, each line cached on the phone ----------
+const premiumOn = () => state.settings.voiceMode === 'premium' && !!state.settings.sheetUrl;
+const clipKey = text => 'a:' + (state.settings.elevenVoice || 'default') + ':' + hash(text) + ':' + text.length;
+const clipCache = new Map();   // this session's in-flight / finished clips
+let player = null;             // one <audio>, unlocked by your tap (iPhone needs that)
+function silentWav() {
+  const n = 800, buf = new ArrayBuffer(44 + n), d = new DataView(buf), w = (o, str) => [...str].forEach((c, i) => d.setUint8(o + i, c.charCodeAt(0)));
+  w(0, 'RIFF'); d.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, 1, true);
+  d.setUint32(24, 8000, true); d.setUint32(28, 8000, true); d.setUint16(32, 1, true); d.setUint16(34, 8, true); w(36, 'data'); d.setUint32(40, n, true);
+  for (let i = 0; i < n; i++) d.setUint8(44 + i, 128);
+  return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+}
+function clip(text) {
+  const key = clipKey(text);
+  if (!clipCache.has(key)) clipCache.set(key, (async () => {
+    try { const hit = await ImageStore.getAudio(key); if (hit) return hit; } catch (e) { /* no cache, fetch */ }
+    const j = await Storage.tts(state, text);
+    const blob = new Blob([Uint8Array.from(atob(j.audio), c => c.charCodeAt(0))], { type: 'audio/mpeg' });
+    ImageStore.putAudio(key, blob).catch(() => {});
+    return blob;
+  })().catch(e => { clipCache.delete(key); throw e; }));
+  return clipCache.get(key);
+}
+async function sayPremium(lines) {
+  if (!player) player = new Audio();
+  player.src = silentWav(); player.play().catch(() => {});   // unlock inside the tap
+  speaking = true; voiceUI('Preparing…');
+  const clips = lines.map(([text]) => clip(text));            // fetch all at once, play in order
+  clips.forEach(c => c.catch(() => {}));
+  try {
+    for (let i = 0; i < lines.length; i++) {
+      const blob = await clips[i];
+      if (!speaking) return;
+      voiceUI();
+      const url = URL.createObjectURL(blob);
+      player.src = url;
+      await new Promise((res, rej) => { player.onended = res; player.onerror = () => rej(new Error('playback')); player.play().catch(rej); });
+      URL.revokeObjectURL(url);
+      if (!speaking) return;
+      await new Promise(r => setTimeout(r, lines[i][1]));
+    }
+    speaking = false; voiceUI();
+  } catch (e) {
+    if (!speaking) return;
+    speaking = false;
+    toast('Premium voice failed. Using phone voice.', e.message);
+    say(lines.slice(0));
+  }
+}
+function stopVoice() {
+  speaking = false;
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  if (player) { player.pause(); player.onended = null; }
+  voiceUI();
+}
+function voiceUI(label) {
+  const b = document.querySelector('[data-act="speak"]');
+  if (b && b.lastChild) b.lastChild.textContent = ' ' + (label || (speaking ? 'Stop' : 'Brief me'));
+}
+
+// Written for the ear: short sentences, natural pauses, nothing a voice stumbles on.
+function briefScript() {
+  const b = brief, sentence = t => t.replace(/\s+/g, ' ').trim().replace(/([^.!?])$/, '$1.');
+  const headline = b.head && sentence(b.head.text.toLowerCase().replace(/(^|[.!?]\s+)([a-z])/g, (m, p, c) => p + c.toUpperCase()));
+  return [
+    [b.greet.replace(/\.?$/, '.'), 600],
+    headline && [headline, 900],
+    b.verse && [`${sentence(b.verse.text)} ${b.verse.ref.replace(/(\d+):(\d+)/, '$1, verse $2')}.`, 900],
+    b.life && [sentence(b.life.text), 900],
+    b.lesson && [`Today's lesson comes from ${b.lesson.book.title}. ${sentence(b.lesson.t)} ${sentence(b.lesson.x)}`, 500],
+    b.lesson && [`Apply it today. ${sentence(b.lesson.a)}`, 900],
+    b.order && [sentence(b.order), 700],
+    b.tasks && b.tasks.length && [`You have ${b.tasks.length} task${b.tasks.length > 1 ? 's' : ''} open. Start with ${sentence(b.tasks[0].title)}`, 600],
     ['Now move.', 0],
-  ].filter(Boolean));
+  ].filter(Boolean);
+}
+function speak() {
+  if (speaking) return stopVoice();   // tap again to stop
+  const lines = briefScript();
+  if (premiumOn()) sayPremium(lines); else say(lines);
+}
+// Optional: build today's clips in the background so Brief me starts instantly (uses credits once a day).
+function prepBrief() {
+  if (!premiumOn() || !state.settings.voicePrep || !navigator.onLine || !brief.greet) return;
+  briefScript().forEach(([text]) => clip(text).catch(() => {}));
 }
 
 // =============== LOG (daily check-in) ===============
@@ -525,13 +592,21 @@ function viewSettings() {
     <div class="card">${inp('name', 'text', 'Name for the greeting')}${tog('mono', 'Black and white images')}${tog('sound', 'Sounds and vibration')}</div></div>
     <div><h2 class="section">Voice</h2>
     <div class="card">
+      <div class="seg">${[['premium', 'Premium (ElevenLabs)'], ['device', 'Phone voice']].map(([v, l]) => `<button class="${s.voiceMode === v ? 'on' : ''}" data-act="vMode" data-v="${v}">${l}</button>`).join('')}</div>
+      ${s.voiceMode === 'premium' ? `
+        <p class="muted">A real studio-grade voice, generated through your Apps Script. Needs the Connection below and an ElevenLabs key (README section 6). Each line is cached on this phone, so repeats are free.</p>
+        <label>Voice ID <span class="dim">(blank = the one in Script properties)</span><input type="text" data-s="elevenVoice" value="${esc(s.elevenVoice)}"></label>
+        ${s.elevenVoiceName ? `<p class="muted">Using ${esc(s.elevenVoiceName)}</p>` : ''}
+        <div class="row"><button class="btn" data-act="vList">List my voices</button><button class="btn primary" data-act="voiceTest">Test premium voice</button></div>
+        <div id="vList">${voiceList ? voiceList.map(v => `<button class="vopt ${s.elevenVoice === v.id ? 'on' : ''}" data-act="vPick" data-id="${esc(v.id)}" data-v="${esc(v.name)}"><b>${esc(v.name)}</b><span class="dim">${esc(v.desc)}</span></button>`).join('') : ''}</div>
+        ${tog('voicePrep', 'Prepare the briefing in the background (instant start, uses credits daily)')}` : `
       <label>Voice<select data-s="voiceName">
         <option value="">Auto: deepest male voice found${boldVoice() && !s.voiceName ? ` (${esc(boldVoice().name)})` : ''}</option>
         ${'speechSynthesis' in window ? englishVoices().map(v => `<option value="${esc(v.name)}" ${s.voiceName === v.name ? 'selected' : ''}>${esc(v.name)} · ${esc(v.lang)}</option>`).join('') : ''}
       </select></label>
       <label>Depth <span class="dim">(lower = deeper)</span><input type="range" min="0.1" max="1.2" step="0.05" data-s="voicePitch" value="${s.voicePitch}"></label>
       <label>Pace <span class="dim">(lower = slower, heavier)</span><input type="range" min="0.6" max="1.2" step="0.02" data-s="voiceRate" value="${s.voiceRate}"></label>
-      <button class="btn" data-act="voiceTest">Test voice</button>
+      <button class="btn" data-act="voiceTest">Test voice</button>`}
     </div></div>
     <div><h2 class="section">Targets</h2>
     <div class="card grid2">
@@ -545,9 +620,10 @@ function viewSettings() {
       ${inp('sheetSecret', 'password', 'Secret')}
       <button class="btn primary" data-act="sync">Sync to Sheet</button>
       <p class="muted" id="syncMsg">${s.lastSync ? 'Last sync: ' + new Date(s.lastSync).toLocaleString() : 'Never synced'}</p>
-      ${tog('notionOn', 'Show Notion tasks on Home')}
-      <button class="btn" data-act="notionRefresh">Test Notion</button>
-      <p class="muted" id="notionMsg">${state.notion && state.notion.at ? 'Notion last fetched ' + new Date(state.notion.at).toLocaleString() : 'Notion not fetched yet. See README section 5.'}</p>
+      ${tog('todoistOn', 'Show Todoist tasks on Home')}
+      <label>Todoist filter <span class="dim">(same syntax as in Todoist)</span><input type="text" data-s="todoistQuery" value="${esc(s.todoistQuery)}"></label>
+      <button class="btn" data-act="tdTest">Test Todoist</button>
+      <p class="muted" id="tdMsg">${state.todoist && state.todoist.at ? 'Todoist last fetched ' + new Date(state.todoist.at).toLocaleString() : 'Todoist not fetched yet. See README section 5.'}</p>
     </div></div>
     <div><h2 class="section">Backup</h2>
     <div class="card">
@@ -558,30 +634,29 @@ function viewSettings() {
     </div></div>`;
 }
 
-// =============== NOTION ===============
-let notionBusy = false;
-async function refreshNotion(manual) {
-  if (notionBusy) return;
-  const msg = () => $('#notionMsg');
-  notionBusy = true;
-  if (manual && msg()) msg().textContent = 'Fetching from Notion…';
+// =============== TODOIST ===============
+let tdBusy = false, voiceList = null;
+const sortTasks = ts => [...ts].sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999') || (b.pri || 1) - (a.pri || 1));
+async function refreshTodoist(manual) {
+  if (tdBusy) return;
+  const msg = () => $('#tdMsg');
+  tdBusy = true;
+  if (manual && msg()) msg().textContent = 'Fetching from Todoist…';
   try {
-    const j = await Storage.notion(state);
-    state.notion = { tasks: j.tasks || [], at: new Date().toISOString() };
+    const j = await Storage.todoist(state);
+    state.todoist = { tasks: j.tasks || [], at: new Date().toISOString() };
     save();
-    if (manual && msg()) msg().textContent = `Notion OK: ${state.notion.tasks.length} open tasks, ${(j.feed || []).length} feed items available.`;
+    if (manual && msg()) msg().textContent = `Todoist OK: ${state.todoist.tasks.length} open tasks match "${state.settings.todoistQuery}".`;
     if (view === 'home') render(false);
-    return j;
   } catch (e) {
-    if (manual) { if (msg()) msg().textContent = 'Notion failed: ' + e.message; else alert('Notion failed: ' + e.message); }
-  } finally { notionBusy = false; }
+    if (manual) { if (msg()) msg().textContent = 'Todoist failed: ' + e.message; else toast('Todoist failed', e.message); }
+  } finally { tdBusy = false; }
 }
-
-function autoNotion() {
+function autoTodoist() {
   const s = state.settings;
-  if (!s.notionOn || !s.sheetUrl || !navigator.onLine) return;
-  const age = state.notion && state.notion.at ? Date.now() - new Date(state.notion.at) : Infinity;
-  if (age > 20 * 60 * 1000) refreshNotion(false);
+  if (!s.todoistOn || !s.sheetUrl || !navigator.onLine) return;
+  const age = state.todoist && state.todoist.at ? Date.now() - new Date(state.todoist.at) : Infinity;
+  if (age > 10 * 60 * 1000) refreshTodoist(false);
 }
 
 // =============== EVENTS ===============
@@ -597,7 +672,12 @@ document.addEventListener('click', async ev => {
   switch (act) {
     case 'nav': go(b.dataset.v); break;
     case 'speak': speak(); break;
-    case 'voiceTest': say([[`${state.settings.name || 'Jadon'}. No fear of man. Lock in.`, 0]]); break;
+    case 'voiceTest': {
+      if (speaking) { stopVoice(); break; }
+      const line = [[`${state.settings.name || 'Jadon'}. Be strong and courageous. Today you do the hard thing first.`, 0]];
+      if (premiumOn()) sayPremium(line); else say(line);
+      break;
+    }
     case 'shuffle': shuffle++; render(true); break;
     case 'goWeekly': go('stats'); $('#weekly').scrollIntoView({ behavior: 'smooth' }); break;
 
@@ -684,8 +764,8 @@ document.addEventListener('click', async ev => {
       state.feed.myImages = state.feed.myImages.filter(x => x.id !== id);
       await ImageStore.del(id); imgURL.delete(id); save(); render(false); break;
     case 'notionFeed': {
-      const j = await refreshNotion(true);
-      if (!j) return;
+      let j;
+      try { j = await Storage.notion(state); } catch (e) { return alert('Notion failed: ' + e.message); }
       const old = new Map(state.feed.items.filter(x => x.src === 'notion').map(x => [x.text, x]));
       const fresh = (j.feed || []).filter(x => x.text && KINDS[x.kind]).map(x => {
         const prev = old.get(x.text);
@@ -697,8 +777,25 @@ document.addEventListener('click', async ev => {
     }
 
     // Settings
-    case 'sToggle': state.settings[k] = !state.settings[k]; save(); render(false); if (k === 'notionOn' && state.settings.notionOn) autoNotion(); break;
-    case 'notionRefresh': refreshNotion(true); break;
+    case 'sToggle': state.settings[k] = !state.settings[k]; save(); render(false); if (k === 'todoistOn' && state.settings.todoistOn) refreshTodoist(false); break;
+    case 'menu': document.body.classList.toggle('menu'); break;
+    case 'tdTest': case 'tdRefresh': refreshTodoist(true); break;
+    case 'tdClose': {
+      const t = state.todoist && state.todoist.tasks.find(x => String(x.id) === id);
+      if (!t) return;
+      state.todoist.tasks = state.todoist.tasks.filter(x => x !== t);   // feels instant; undone if Todoist says no
+      Sound.kept(); save(); render(false);
+      try { await Storage.todoist(state, { op: 'close', id }); if (t.recurring) refreshTodoist(false); }
+      catch (e) { state.todoist.tasks.push(t); save(); render(false); toast('Could not complete in Todoist', e.message); }
+      break;
+    }
+    case 'vMode': state.settings.voiceMode = b.dataset.v; save(); render(false); break;
+    case 'vList': {
+      try { voiceList = (await Storage.voices(state)).voices; render(false); }
+      catch (e) { alert('Could not list voices: ' + e.message); }
+      break;
+    }
+    case 'vPick': state.settings.elevenVoice = id; state.settings.elevenVoiceName = b.dataset.v; save(); render(false); break;
     case 'sync': {
       const msg = $('#syncMsg');
       msg.textContent = 'Syncing…';
@@ -760,11 +857,13 @@ document.addEventListener('change', async ev => {
 // =============== CLOCK, DAY CHANGE, BOOT ===============
 let lastToday = today();
 function tick() {
-  $('#clock').textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+  const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+  $('#clock').textContent = now;
+  $('#navClock').textContent = now + ' · ' + dayStamp(today());
   if (today() !== lastToday) { lastToday = today(); curDate = today(); shuffle = 0; if (view === 'home' || view === 'log') render(false); }
 }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { tick(); autoNotion(); } });
-window.addEventListener('resize', moveIndicator);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { tick(); autoTodoist(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') document.body.classList.remove('menu'); });
 
 let bootDone = false;
 function endBoot() {
@@ -799,5 +898,6 @@ function boot() {
     speechSynthesis.onvoiceschanged = () => { if (view === 'settings') render(false); };
   }
   boot();
-  autoNotion();
+  autoTodoist();
+  setTimeout(prepBrief, 4000);
 })();

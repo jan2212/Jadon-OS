@@ -1,6 +1,6 @@
-// become.js: Ideal self → the gap → the bridge (goals, projects) → patterns you're breaking.
+// become.js: Ideal self (the full vision lives in vision.js) → the gap → the bridge (goals, projects) → patterns you're breaking.
 
-let bEdit = null;     // 'vision' | 'imgs' | 'identity' | 'pattern' | 'goal'
+let bEdit = null;     // 'identity' | 'pattern' | 'goal'
 let bDraft = null;    // draft object for identity/pattern/goal forms
 let gLog = null, gDrop = null;
 
@@ -41,26 +41,14 @@ function viewBecome() {
   const align = avg(gaps.map(g => g.fit)), palign = avg(gaps.map(g => g.pfit));
   const dAlign = align != null && palign != null ? Math.round((align - palign) * 100) : null;
 
-  const imgs = I.images.map(findWall).filter(Boolean);
   const active = state.goals.filter(g => g.status === 'active');
   const closedGoals = state.goals.filter(g => g.status !== 'active');
 
   return `
   <section class="ideal">
     <div class="eyebrow">01 · Ideal: the man I'm becoming</div>
-    ${bEdit === 'vision'
-      ? `<textarea id="b-vision" rows="7" placeholder="Present tense. How he wakes, prays, trains, works, speaks, loves. What he owns. Where he lives.">${esc(I.vision)}</textarea>
-         <div class="row"><button class="btn primary" data-act="bVisionSave">Save</button><button class="btn" data-act="bCancel">Cancel</button></div>`
-      : `<p class="vision ${I.vision ? '' : 'empty'}">${esc(I.vision) || 'Write him down. Present tense. How he wakes, prays, trains, works, speaks. What he drives.'}</p>
-         <button class="link" data-act="bEdit" data-v="vision">Edit vision</button>`}
-  </section>
-
-  <section class="vboard">
-    ${bEdit === 'imgs'
-      ? `<div class="wallgrid">${wallPool(state.feed, true).map(w => `<button class="wimg pick ${I.images.includes(w.id) ? 'sel' : ''}" data-act="bImg" data-id="${w.id}"><div class="wpic" style="background-image:url('${esc(wallSrc(w))}')"></div></button>`).join('')}</div>
-         <button class="btn primary" data-act="bCancel">Done</button>`
-      : `<div class="strip">${imgs.map((w, i) => `<div class="sframe" style="--i:${i}"><div class="wpic" style="background-image:url('${esc(wallSrc(w))}')"></div></div>`).join('') || '<p class="muted">No vision images yet.</p>'}</div>
-         <button class="link" data-act="bEdit" data-v="imgs">Choose vision images</button>`}
+    <p class="vision ${state.vision.text ? '' : 'empty'}">${esc(state.vision.text) || 'Your vision statement and pictures live on the Vision page.'}</p>
+    <button class="link" data-act="nav" data-v="vision">Open the Vision Board →</button>
   </section>
 
   <section>
@@ -137,7 +125,8 @@ function goalForm() {
     <p class="muted">WOOP (Oettingen): name the wish, feel the outcome, face the inner obstacle, write the if-then plan.</p>
     ${f('name', 'Wish: the goal', 'text', 'Porsche 911 fund')}
     <div class="grid2">${f('start', 'Start value', 'number', '0')}${f('target', 'Target', 'number', '250000')}</div>
-    <div class="grid2">${f('unit', 'Unit', 'text', 'R saved / kg / clients')}${f('deadline', 'Deadline', 'date')}</div>
+    <div class="grid2">${f('unit', 'Unit', 'text', 'R saved / kg / clients')}${f('deadline', 'Deadline (30 days to 1 year)', 'date')}</div>
+    ${goalRealism(d)}
     ${f('outcome', 'Outcome: how will it feel / what changes?', 'text', 'Proof that I finish what I start')}
     ${f('obstacle', 'Obstacle: what in ME gets in the way?', 'text', 'Impulse spending when I feel low')}
     ${f('plan', 'Plan: If [obstacle], then I will…', 'text', 'If I want to buy something, I wait 48 hours')}
@@ -159,6 +148,7 @@ function goalCard(g) {
       ? `<span class="up">Ahead by ${fmtNum(units)} ${esc(g.unit)}</span>` : `<span class="down">Behind by ${fmtNum(units)} ${esc(g.unit)}</span>`;
     pace += ` <span class="dim">· ${Math.max(0, left)} days left</span>`;
   }
+  const fc = goalForecast(g);
   const pts = [{ v: g.start }, ...g.entries.map(e => ({ v: e.value }))];
   const lo = Math.min(g.start, g.target, ...pts.map(x => x.v)), hi = Math.max(g.start, g.target, ...pts.map(x => x.v));
   const spark = pts.length > 1 ? `<svg class="gspark" viewBox="0 0 200 40" preserveAspectRatio="none"><polyline points="${pts.map((x, i) => `${(i / (pts.length - 1) * 200).toFixed(1)},${(38 - (x.v - lo) / ((hi - lo) || 1) * 36).toFixed(1)}`).join(' ')}"/></svg>` : '';
@@ -169,6 +159,9 @@ function goalCard(g) {
     <div class="tail ticks"><i style="--w:${p * 100}%"></i><s style="left:25%"></s><s style="left:50%"></s><s style="left:75%"></s></div>
     <div class="row small"><span><b>${Math.round(p * 100)}%</b></span><span>${pace}</span></div>
     ${spark}
+    ${fc ? `<p class="forecast small"><span class="dim">Needs</span> ${fmtNum(fc.need)} ${esc(g.unit)}/week <span class="dim">· recent pace</span> ${fc.rate == null ? '–' : fmtNum(fc.rate) + ' ' + esc(g.unit) + '/week'}
+      ${fc.eta ? `<br><span class="${fc.late ? 'down' : 'up'}">At this pace: ${fmtDate(fc.eta)}${fc.late ? ` · ${fc.lateBy} days after the deadline` : ''}</span>` : fc.rate != null && fc.rate <= 0 ? '<br><span class="down">No forward movement in the last 4 weeks.</span>' : ''}
+      ${fc.late && fc.lateBy > 60 ? '<br><span class="muted">That gap is big. Fix the system (more hours, a smaller target) at the next review, not the deadline on a whim.</span>' : ''}</p>` : ''}
     <details class="woop"><summary>WOOP</summary>
       ${g.outcome ? `<p><span class="dim">Outcome</span> ${esc(g.outcome)}</p>` : ''}
       ${g.obstacle ? `<p><span class="dim">Obstacle</span> ${esc(g.obstacle)}</p>` : ''}
@@ -186,8 +179,6 @@ const bRender = () => render(false);
 Object.assign(ACTIONS, {
   bEdit: b => { bEdit = b.dataset.v; bRender(); },
   bCancel: () => { bEdit = null; bDraft = null; bRender(); },
-  bVisionSave: () => { state.ideal.vision = $('#b-vision').value.trim(); bEdit = null; save(); Sound.kept(); bRender(); },
-  bImg: b => { const a = state.ideal.images, id = b.dataset.id; state.ideal.images = a.includes(id) ? a.filter(x => x !== id) : [...a, id]; save(); bRender(); },
 
   bIdNew: () => { bEdit = 'identity'; bDraft = { id: null, text: '', stds: [] }; bRender(); },
   bIdEdit: b => { const x = state.ideal.identities.find(i => i.id === b.dataset.id); bEdit = 'identity'; bDraft = { ...x, stds: [...x.stds] }; bRender(); },
@@ -211,6 +202,8 @@ Object.assign(ACTIONS, {
   bGoalSave: () => {
     const d = bDraft, start = Number(d.start || 0), target = Number(d.target);
     if (!d.name.trim() || d.target === '' || isNaN(target)) return alert('A goal needs a name and a number target.');
+    const days = d.deadline ? daysBetween(today(), d.deadline) : NaN;
+    if (!(days >= 30 && days <= 365)) return alert('Set a deadline between 30 days and one year out. Shorter is a task, longer is a vision item. Realistic timelines stop the jumping around.');
     if (!d.plan.trim()) return alert('Write the if-then plan. It\'s the part that makes goals happen (Gollwitzer).');
     state.goals.push({ id: uid(), name: d.name.trim(), unit: d.unit.trim(), start, target, current: start, deadline: d.deadline, created: today(),
       outcome: d.outcome.trim(), obstacle: d.obstacle.trim(), plan: d.plan.trim(), image: d.image, entries: [], status: 'active', end: '', reason: '' });
@@ -245,9 +238,37 @@ Object.assign(ACTIONS, {
   },
 });
 
+document.addEventListener('change', ev => {
+  if (bEdit === 'goal' && bDraft && ['deadline', 'target', 'start', 'unit'].includes(ev.target.dataset.g)) bRender();
+});
 document.addEventListener('input', ev => {
   const el = ev.target;
   if (!bDraft) return;
   if (el.id === 'bd-text') bDraft.text = el.value;
   if (el.dataset.g) bDraft[el.dataset.g] = el.value;
 });
+
+// ---------- Realistic timelines ----------
+// Required pace: what's left ÷ weeks left. Forecast: pace over the last 28 days, projected forward.
+function goalForecast(g) {
+  if (!g.deadline || g.status !== 'active') return null;
+  const t = today(), dir = Math.sign(g.target - g.start) || 1;          // works for "lose 10 kg" too
+  const left = (g.target - g.current) * dir, weeksLeft = Math.max(1 / 7, daysBetween(t, g.deadline) / 7);
+  const need = Math.max(0, left / weeksLeft);
+  const since = addDays(t, -28), base = [...g.entries].reverse().find(e => e.date <= since);
+  const fromV = base ? base.value : g.start, fromD = base ? base.date : (g.created > since ? g.created : since);
+  const rate = g.entries.length ? (g.current - fromV) * dir / Math.max(7, daysBetween(fromD, t)) * 7 : null;
+  let eta = null, late = false, lateBy = 0;
+  if (rate > 0) {
+    eta = addDays(t, Math.ceil(left / rate * 7)); late = eta > g.deadline; lateBy = late ? daysBetween(g.deadline, eta) : 0;
+  }
+  return { need, rate, eta, late, lateBy };
+}
+
+function goalRealism(d) {
+  const start = Number(d.start || 0), target = Number(d.target), days = d.deadline ? daysBetween(today(), d.deadline) : NaN;
+  if (!d.deadline) return '<p class="muted small">A deadline is required. 30 days minimum, one year maximum.</p>';
+  if (days < 30 || days > 365) return `<p class="down small">${days < 30 ? 'Under 30 days: that’s a task, not a goal.' : 'Over a year: put it on the Vision Board as a 3- or 10-year item and set a 1-year goal toward it.'}</p>`;
+  if (isNaN(target)) return '';
+  return `<p class="muted small">That's ${fmtNum(Math.abs(target - start) / (days / 7))} ${esc(d.unit)} per week for ${Math.round(days / 7)} weeks. Can you sustain that on a bad week? If not, move the date now, not later.</p>`;
+}

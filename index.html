@@ -21,27 +21,28 @@
     <div class="boot-status" id="bootStatus">Waking up</div>
   </div>
 
+  <!-- Phone: slim top bar with a menu button. Desktop: the bar hides and the menu sits on the left. -->
   <header id="top">
-    <div class="bar">
-      <div class="brand">JADON<span>OS</span></div>
-      <div class="right">
-        <span id="saved">Saved</span>
-        <span id="clock"></span>
-        <button id="gear" data-view="settings" aria-label="Settings">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
-        </button>
-      </div>
-    </div>
-    <nav id="tabs">
-      <button data-view="home">Home</button>
-      <button data-view="log">Log</button>
-      <button data-view="become">Become</button>
-      <button data-view="stats">Stats</button>
-      <button data-view="steady">Steady</button>
-      <button data-view="library">Library</button>
-      <i id="ind"></i>
-    </nav>
+    <button id="menuBtn" data-act="menu" aria-label="Menu"><i></i><i></i><i></i></button>
+    <div class="brand">JADON<span>OS</span></div>
+    <div class="right"><span id="saved">Saved</span><span id="clock"></span></div>
   </header>
+  <div id="scrim" data-act="menu"></div>
+
+  <aside id="nav">
+    <div class="brand">JADON<span>OS</span></div>
+    <div class="navclock" id="navClock"></div>
+    <nav>
+      <button data-view="home"><b>01</b>Home</button>
+      <button data-view="log"><b>02</b>Log</button>
+      <button data-view="vision"><b>03</b>Vision</button>
+      <button data-view="become"><b>04</b>Become</button>
+      <button data-view="stats"><b>05</b>Stats</button>
+      <button data-view="steady"><b>06</b>Steady</button>
+      <button data-view="library"><b>07</b>Library</button>
+    </nav>
+    <button class="navset" data-view="settings"><b>—</b>Settings</button>
+  </aside>
 
   <main id="main"></main>
 
@@ -51,6 +52,7 @@
   <script src="game.js"></script>
   <script src="psych.js"></script>
   <script src="become.js"></script>
+  <script src="vision.js"></script>
   <script src="stats.js"></script>
   <script src="steady.js"></script>
   <script src="library.js"></script>

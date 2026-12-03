@@ -1,6 +1,6 @@
 # Jadon OS
 
-Your personal operating system. Each time you open it, it gives you a briefing: a word for the day, scripture, a line that speaks life, today's order, the state of your five systems, your main mission and your Notion tasks. Behind that sits a fast daily check-in, a commitment engine for projects, and a review screen that learns your patterns.
+Your personal operating system. Each time you open it, it gives you a briefing: a word for the day, scripture, a line that speaks life, today's order, the state of your five systems, your main mission and your Todoist tasks. Behind that sits a fast daily check-in, a commitment engine for projects, and a review screen that learns your patterns.
 
 - **Your data never leaves your phone** unless you connect your own Google Apps Script.
 - The code goes on GitHub (free hosting). **Your data never does.**
@@ -16,26 +16,28 @@ You do not need to know how to code. Follow the steps in order. Each step says w
 2. [Try it on your computer first](#2-try-it-on-your-computer-first-optional-5-min) (optional)
 3. [Put it online with GitHub Pages](#3-put-it-online-with-github-pages-15-min)
 4. [Install it on your Samsung S24](#4-install-it-on-your-samsung-s24-2-min)
-5. [Connect Google Sheet + Notion](#5-connect-google-sheet--notion-optional-20-min) (optional)
-6. [Curating what you're fed](#6-curating-what-youre-fed)
-7. [Backups](#7-backups)
-8. [Changing the app later](#8-changing-the-app-later)
-9. [Troubleshooting](#9-troubleshooting)
-10. [What each file does](#10-what-each-file-does)
+5. [Connect Google Sheet, Todoist + Notion](#5-connect-google-sheet-todoist--notion-optional-20-min) (optional)
+6. [Premium voice with ElevenLabs](#6-premium-voice-with-elevenlabs-optional-10-min) (optional, paid)
+7. [Curating what you're fed](#7-curating-what-youre-fed)
+8. [Backups](#8-backups)
+9. [Changing the app later](#9-changing-the-app-later)
+10. [Troubleshooting](#10-troubleshooting)
+11. [What each file does](#11-what-each-file-does)
 
 ---
 
 ## 1. The screens
 
-Tabs run across the top: **Home · Log · Become · Stats · Steady · Library**. Settings is the ⚙ gear at the top right.
+The menu sits on the left: **Home · Log · Vision · Become · Stats · Steady · Library**, with **Settings** at the bottom. On a computer it's always visible. On the phone, tap **☰** (top left) to slide it out, and tap outside it to close.
 
 The idea behind it: **the ideal man** is out ahead of you. **The current you** has real flaws, habits and moods. Jadon OS measures the gap between the two every day and gives you the tools to close it.
 
 | Screen | What it does |
 |---|---|
-| **Home** | The briefing: the headline over an image, scripture, a speak-life line, **today's order**, a "never miss twice" or "fresh start" line, a live **standard-today** ring, your top goal (its image sharpens as you progress), your systems, your mission, Notion and a rule. **▶ Brief me** reads it aloud. **I'm struggling** opens Steady. |
+| **Home** | The briefing: the headline over an image, scripture, a speak-life line, **today's order**, a "never miss twice" or "fresh start" line, a live **standard-today** ring, your top goal (its image sharpens as you progress), your systems, your mission, your **Todoist tasks** (tap the circle to complete one) and a rule. The big image comes from your Vision Board and changes once a week, not every time you open the app. **▶ Brief me** reads it aloud. **I'm struggling** opens Steady. |
 | **Log** | The daily check-in. The ring at the top fills **live** as you keep standards, with a chime for each one. Finishing the day plays a completion sound. Logging a slip opens the **reset protocol**. |
-| **Become** | **01 Ideal:** your vision statement, vision board (the cars) and identity statements, each counting real "votes". **02 Now:** the gap, ideal vs your last 28 days for every standard, plus an overall "% aligned" score. **03 Bridge:** goals (max 3, set up with WOOP) and projects (1 main, 1 side, 90-day lock). Then the patterns you're breaking, and **Why this works**: the research behind every feature. |
+| **Vision** | Your **Vision Board**: the vision statement plus pictures of the life at **1 year, 3 years and 10 years** (max 3 each). It has rules so it stops changing: you can only edit or remove items in a **review window** (the first 7 days of January, April, July and October; the first 14 days after you start the board are open too). Each item's **target date is fixed** the moment you add it. Every 1-year item must be linked to a goal or project (its **bridge**). Below that is one **timeline** with every date that matters: vision targets, goal deadlines, project lock ends and the next review window, with a red **Today** marker. |
+| **Become** | **01 Ideal:** a link to your vision, and identity statements, each counting real "votes". **02 Now:** the gap, ideal vs your last 28 days for every standard, plus an overall "% aligned" score. **03 Bridge:** goals (max 3, set up with WOOP, deadline 30 days to 1 year; each shows the pace it needs per week, your real pace over the last 4 weeks, and the date you'll actually finish at that pace) and projects (1 main, 1 side, 90-day lock). Then the patterns you're breaking, and **Why this works**: the research behind every feature. |
 | **Stats** | The dashboard: today, the 7-day standard and its change, porn-free streak, days logged. A 90-day trend line, an 18-week heatmap, every standard with its streak and best, **achievements**, the weekly review, trends, insights and a regulation summary. |
 | **Steady** | Emotional regulation. **I feel an urge** (urge surfing), **I'm overwhelmed** (paced breathing), **Name what I feel** (labelling plus a HALT check), and a 1-minute breath. Each tool gives the opposite action and a matching scripture, then asks you to re-rate the feeling, so the app learns which tools actually work for you. |
 | **Library** | Your knowledge base, so you don't need to go anywhere else. **The Code**: 17 laws, one operating philosophy built from all 28 books, each linked to its sources. **Books**: every book distilled into its argument, its principles (idea + how to apply it), a verified quote, how Jadon OS uses it, and, for books like *The 48 Laws of Power* or *The Rational Male*, **how to hold it** as a Christian man. Track reading status and write notes with Adler's four questions. **Feed**: curate scriptures, speak-life lines, headlines, rules and images. |
@@ -107,9 +109,9 @@ Go to <https://github.com> and sign up (free). Skip this if you already have one
 
 ---
 
-## 5. Connect Google Sheet + Notion (optional, 20 min)
+## 5. Connect Google Sheet, Todoist + Notion (optional, 20 min)
 
-You set up one Google Apps Script that does two jobs. It backs up your data to a private Sheet, and it fetches from Notion. Your Notion key is stored inside Google's servers, never on your phone or on GitHub.
+You set up one Google Apps Script that does several jobs. It backs up your data to a private Sheet, fetches your Todoist tasks, pulls your Notion content, and (section 6) makes the premium voice. All your keys are stored inside Google's servers, never on your phone or on GitHub.
 
 ### 5a. The Apps Script (do this first)
 1. Go to <https://sheets.google.com> → blank spreadsheet. Name it **Jadon OS Data**.
@@ -124,14 +126,25 @@ You set up one Google Apps Script that does two jobs. It backs up your data to a
 
 "Anyone" is safe because the script ignores any request without your secret. Never share the URL or the secret.
 
-### 5b. Notion
+### 5b. Todoist (your tasks on Home)
+1. In Todoist (web or app): **Settings → Integrations → Developer** → copy your **API token**.
+2. In Apps Script: ⚙ **Project Settings** (left side) → **Script properties** → **Add script property**: `TODOIST_TOKEN` → paste the token. **Save script properties.**
+3. If you'd pasted `Code.gs` before this version, paste the new one in now (keep your own secret on the first line).
+4. **Redeploy:** **Deploy → Manage deployments → ✏️ → Version: New version → Deploy**. The URL stays the same.
+5. In the app: **Settings → Connection** → turn on **Show Todoist tasks on Home** → tap **Test Todoist**. You should see "Todoist OK: N open tasks".
+
+Home shows tasks matching the **Todoist filter** (default `today | overdue`, the same filter language as in Todoist, e.g. `today | overdue | p1`). Tap the circle to complete a task; it's marked done in Todoist too. Red circles are priority 1. Tasks refresh each time you open the app (at most every 10 minutes) or when you tap **Refresh**.
+
+### 5c. Notion (content only)
+Todoist now handles tasks. Notion is still used for your content library (verses, speak-life lines, headlines, rules) if you want to curate in Notion.
+
 **Step 1: create a Notion connection (your key)**
 1. Go to <https://www.notion.so/profile/integrations> → **New integration**.
 2. Name: `Jadon OS` · pick your workspace · Type: **Internal** → **Save**.
 3. Copy the **Internal Integration Secret**. It starts with `ntn_` or `secret_`.
 
 **Step 2: share your databases with it**
-1. In Notion, open your **tasks database** (as a full page).
+1. In Notion, open your **Jadon OS Feed** database (Step 3 below) as a full page.
 2. **•••** (top right) → **Connections** → **Connect to** → `Jadon OS`.
 3. Copy the database ID. Click **Share → Copy link**. The link looks like `notion.so/yourname/`**`1a2b3c4d5e6f…`**`?v=…`. The ID is the 32-character code before `?v=`.
 
@@ -151,19 +164,38 @@ Connect it to `Jadon OS` the same way and copy its ID.
 **Step 4: give the IDs to the Apps Script**
 1. In Apps Script: ⚙ **Project Settings** (left side) → scroll to **Script properties** → **Add script property**. Add:
    - `NOTION_TOKEN` → your secret from Step 1
-   - `NOTION_TASKS_DB` → the tasks database ID
-   - `NOTION_FEED_DB` → the feed database ID (skip if you didn't make one)
+   - `NOTION_FEED_DB` → the feed database ID
 2. **Save script properties.**
 3. **Redeploy** (needed after any script change): **Deploy → Manage deployments → ✏️ → Version: New version → Deploy**. The URL stays the same.
 
-**Step 5: switch it on**
-In the app: ⚙ **Settings → Connection** → turn on **Show Notion tasks on Home** → tap **Test Notion**. You should see "Notion OK: N open tasks".
-
-From now on, Home refreshes your Notion tasks automatically each time you open the app (at most every 20 minutes). It shows tasks that aren't done and are due today, overdue or undated. Tap a task to open it in Notion. To bring in your Notion content library, go to **Feed → Pull from Notion**.
+**Step 5: pull it in**
+In the app: **Library → Feed → Pull from Notion**.
 
 ---
 
-## 6. Curating what you're fed
+## 6. Premium voice with ElevenLabs (optional, 10 min)
+
+The phone's built-in voices sound robotic and there's no way around that. **ElevenLabs** makes voices that sound like a real narrator. It costs money, so here are the numbers:
+
+- You pay per character read. The **Starter plan is about $6/month for 30,000 characters**.
+- A full briefing is roughly **1,000–1,300 characters**. Every line is saved on your phone after the first play, so replaying it costs nothing.
+- So Starter covers about **3 weeks of daily briefings**. If you use it every day, the next plan up gives plenty of room. Check current prices at <https://elevenlabs.io/pricing>.
+
+(OpenAI's voices weren't used: OpenAI is shutting down those voice models in January 2027.)
+
+**Steps**
+1. Sign up at <https://elevenlabs.io> and choose the plan.
+2. **Pick a voice:** open **Voices → Voice Library**, search for something like `deep narrator`, `British male` or `documentary`, play a few, and tap **Add to my voices** on the one you like.
+3. **Get your key:** profile icon → **API keys** → **Create**. Copy it.
+4. In Apps Script → ⚙ **Project Settings → Script properties**, add `ELEVENLABS_API_KEY` → your key. **Save**, then **redeploy as a new version** (as in 5b step 4).
+5. In the app: **Settings → Voice → Premium (ElevenLabs)** → **List my voices** → tap your voice → **Test premium voice**.
+6. Tap **▶ Brief me** on Home. The first time each day it takes a few seconds to prepare; tap again to stop.
+
+**Optional:** turn on **Prepare the briefing in the background** so it's ready the instant you tap (it uses credits every day, even if you don't listen). If anything fails (no internet, out of credits), the app falls back to the phone voice automatically.
+
+---
+
+## 7. Curating what you're fed
 
 Open **Library → Feed**. Pick a type: **Verse**, **Speak life**, **Headline**, **Reminder** or **Images**.
 
@@ -178,7 +210,7 @@ The images that ship with the app (city, Porsches, crosses, names of God, faces)
 
 ---
 
-## 7. Backups
+## 8. Backups
 
 Until Sheet sync is set up, do this **every week**: ⚙ **Settings → Export JSON**. The file goes to **Downloads**. Copy it to Google Drive.
 
@@ -190,11 +222,11 @@ The JSON backup includes your logs, projects, reviews and Feed text. It **does n
 
 ---
 
-## 8. Changing the app later
+## 9. Changing the app later
 
 Ask Claude in VS Code to make the change. Then:
 
-1. Open `sw.js` and bump the version: `jadon-os-v5` → `jadon-os-v6` (and so on). **If you skip this, the phone keeps the old version.**
+1. Open `sw.js` and bump the version: `jadon-os-v6` → `jadon-os-v7` (and so on). **If you skip this, the phone keeps the old version.**
 2. On GitHub: repo → **Add file → Upload files** → drag in the changed files → **Commit changes**.
 3. Wait 1–2 minutes. Close the app fully and reopen it, twice if needed.
 
@@ -206,7 +238,7 @@ Your data isn't affected by code updates.
 
 ---
 
-## 9. Troubleshooting
+## 10. Troubleshooting
 
 | Problem | Fix |
 |---|---|
@@ -216,45 +248,49 @@ Your data isn't affected by code updates.
 | Changes don't show on the phone | Bump the version in `sw.js`. Close and reopen the app twice. |
 | **Sync failed: bad secret** | The secret in the app must exactly match the one in Code.gs (it's case-sensitive). |
 | **Failed to fetch** | Check internet. The URL must end in `/exec` and access must be **Anyone**. |
-| **Notion: Could not find database** | Connect the database to the `Jadon OS` integration (5b Step 2) and check the ID. |
+| **Todoist failed: 401** | The token is wrong or missing. Copy it again into `TODOIST_TOKEN`, then redeploy as a new version. |
+| **Premium voice failed** toast | Check `ELEVENLABS_API_KEY`, that you redeployed, and that you have credits left. Meanwhile it uses the phone voice. |
+| Can't edit the Vision Board | That's the rule working. Edits open in the first 7 days of Jan, Apr, Jul and Oct. You can still fill an empty slot any time. |
+| **Notion: Could not find database** | Connect the database to the `Jadon OS` integration (5c Step 2) and check the ID. |
 | **NOTION_TOKEN is not set** | Add it in Script properties, then redeploy as a new version. |
-| Notion worked, now fails after editing the script | Redeploy as a new version (5b Step 4.3). |
-| **▶ Brief me** is silent, or the voice is weak | Turn the volume up. In ⚙ **Settings → Voice**, try each voice with **Test voice** and lower Depth and Pace. For more voices on the S24: phone **Settings → General management → Text-to-speech → Preferred engine: Speech Recognition and Synthesis from Google → ⚙ → Install voice data → English (United Kingdom)**, then try the male voices. |
+| Something worked, now fails after editing the script | Redeploy as a new version (5b step 4). |
+| **▶ Brief me** is silent, or the voice is weak | Turn the volume up. For a real narrator voice, set up section 6. In ⚙ **Settings → Voice**, try each voice with **Test voice** and lower Depth and Pace. For more voices on the S24: phone **Settings → General management → Text-to-speech → Preferred engine: Speech Recognition and Synthesis from Google → ⚙ → Install voice data → English (United Kingdom)**, then try the male voices. |
 | The start-up animation is annoying | It only plays when you first open the app. Tap it to skip. If the phone's "Remove animations" accessibility setting is on, it's skipped entirely. |
 | Data disappeared | Chrome's site data was cleared. Restore from your latest JSON backup. |
 
 ---
 
-## 10. What each file does
+## 11. What each file does
 
 | File | What it is |
 |---|---|
-| `index.html` | Page skeleton: start-up screen, top bar, tabs |
+| `index.html` | Page skeleton: start-up screen, left menu, phone top bar |
 | `styles.css` | The whole look: black and white, heavy type, grain, red light-line, motion |
-| `app.js` | Screens, briefing, Brief me voice, Feed editor, Notion refresh |
+| `app.js` | Screens, briefing, Brief me voice (phone + ElevenLabs), Feed editor, Todoist |
 | `content.js` | Starting library (scriptures, speak-life lines, headlines, rules) and how picks are made |
 | `game.js` | Standards, day score, streaks, achievements, sounds, toasts |
 | `psych.js` | The research write-ups, the emotion → tool map, urge-surfing prompts |
-| `become.js` | Ideal self, identities, the gap, goals (WOOP), patterns |
+| `vision.js` | Vision Board, its rules, and the timeline |
+| `become.js` | Identities, the gap, goals (WOOP, pace and forecast), patterns |
 | `stats.js` | The dashboard: trend line, heatmap, standards, achievements |
 | `steady.js` | Emotional regulation: naming, breathing, urge surfing, reframing |
 | `library.js` | The 28 books distilled (principles, quotes, lenses) and The Code |
 | `libview.js` | The Library screen: The Code, book pages, reading notes |
 | `analysis.js` | Status rules, today's order, insights, thresholds (`CFG`) |
 | `fields.js` | Daily check-in fields (single source of truth) |
-| `storage.js` | Saving on the phone, backups, Sheet sync, Notion calls, your images |
+| `storage.js` | Saving on the phone, backups, Sheet sync, Todoist/Notion/voice calls, your images and voice clips |
 | `sw.js` | Offline mode (bump the version on every update) |
 | `manifest.json`, `icon-*.png` | Lets Android install it as an app |
 | `assets/fonts/` | Cormorant Garamond font (open licence) |
 | `assets/wall/` | Built-in wallpaper images |
-| `apps-script/Code.gs` | Paste into Google Apps Script: Sheet backup and Notion bridge |
+| `apps-script/Code.gs` | Paste into Google Apps Script: Sheet backup, Todoist, ElevenLabs voice, Notion |
 | `analysis/` | Space for the v2 Python notebooks |
 
 ---
 
 ## Roadmap toward "Jarvis"
 
-- **Now:** a briefing every time you open the app, chosen from your own data. Voice read-out. Notion tasks and curated content.
+- **Now:** a briefing every time you open the app, chosen from your own data. Premium voice read-out. Todoist tasks, a Vision Board with fixed dates, and curated content.
 - **Next (after 3 weeks of data):** import your HabitNow and FitNotes history, run the Python analysis, and sharpen today's order with what actually predicts your good days.
 - **Later, opt-in:** an AI-written daily briefing and replies when you talk back. This sends some of your data to an outside AI service, so it will be a switch you turn on. Push notifications at set times need a small server, which can be added through the same Apps Script.
 
