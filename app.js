@@ -862,7 +862,12 @@ function boot() {
 }
 
 (async function start() {
-  if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js');
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {});
+    // A new version took over: reload once so you see it straight away.
+    const had = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !window.__reloaded) { window.__reloaded = true; location.reload(); } });
+  }
   Storage.persist();
   checkAchievements(true);   // count what your existing data already earned, quietly
   tick(); setInterval(tick, 15000);

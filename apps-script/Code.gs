@@ -214,3 +214,10 @@ function imgGet(body) {
   return { ok: true, data: f ? Utilities.base64Encode(f.getBlob().getBytes()) : null };
 }
 function imgDel(body) { const f = imgFile(body.id); if (f) f.setTrashed(true); return { ok: true }; }
+
+// Pick "testPhotos" in the function menu, press Run (allow Drive access when asked), then read the Execution log.
+function testPhotos() {
+  const f = imgFolder();
+  const files = []; const it = f.getFiles(); while (it.hasNext()) files.push(it.next().getName());
+  Logger.log('Drive folder OK: "' + f.getName() + '" holds ' + files.length + ' photo(s): ' + files.join(', '));
+}

@@ -101,6 +101,7 @@ main > section.hero, main > section.marquee, main > section.hud { border-top: 0 
 .hero-shade { background: linear-gradient(180deg, rgba(7,8,10,.55) 0%, rgba(7,8,10,.15) 35%, rgba(7,8,10,.85) 82%, var(--night-0) 100%) !important; }
 .hero-bg, .wpic, .vpic, .gimg { filter: grayscale(1) contrast(1.1) brightness(.85); }
 .hero-top span:first-child::before { content: none !important; }
+.hero-top span:first-child { color: var(--brass-hi) !important; }
 .headline { font-family: var(--serif); font-size: var(--fs-hero); font-weight: 500; line-height: .95; letter-spacing: -.02em; color: var(--ivory); }
 .headline span, .headline span:not(:last-child), .headline span:last-child { color: var(--ivory); -webkit-text-stroke: 0; font-style: normal; font-weight: 500; }
 .headline span.tone { color: var(--ivory-3); font-style: italic; }
