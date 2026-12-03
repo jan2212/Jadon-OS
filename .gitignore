@@ -4,3 +4,6 @@
 *.csv
 data/
 .env
+
+# Private design notes
+JADON_OS_BUILD.md

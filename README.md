@@ -1,0 +1,261 @@
+# Jadon OS
+
+Your personal operating system. Each time you open it, it gives you a briefing: a word for the day, scripture, a line that speaks life, today's order, the state of your five systems, your main mission and your Notion tasks. Behind that sits a fast daily check-in, a commitment engine for projects, and a review screen that learns your patterns.
+
+- **Your data never leaves your phone** unless you connect your own Google Apps Script.
+- The code goes on GitHub (free hosting). **Your data never does.**
+- It works offline once installed.
+
+You do not need to know how to code. Follow the steps in order. Each step says what you should see when it worked.
+
+---
+
+## Contents
+
+1. [The screens](#1-the-screens)
+2. [Try it on your computer first](#2-try-it-on-your-computer-first-optional-5-min) (optional)
+3. [Put it online with GitHub Pages](#3-put-it-online-with-github-pages-15-min)
+4. [Install it on your Samsung S24](#4-install-it-on-your-samsung-s24-2-min)
+5. [Connect Google Sheet + Notion](#5-connect-google-sheet--notion-optional-20-min) (optional)
+6. [Curating what you're fed](#6-curating-what-youre-fed)
+7. [Backups](#7-backups)
+8. [Changing the app later](#8-changing-the-app-later)
+9. [Troubleshooting](#9-troubleshooting)
+10. [What each file does](#10-what-each-file-does)
+
+---
+
+## 1. The screens
+
+Tabs run across the top: **Home · Log · Become · Stats · Steady · Library**. Settings is the ⚙ gear at the top right.
+
+The idea behind it: **the ideal man** is out ahead of you. **The current you** has real flaws, habits and moods. Jadon OS measures the gap between the two every day and gives you the tools to close it.
+
+| Screen | What it does |
+|---|---|
+| **Home** | The briefing: the headline over an image, scripture, a speak-life line, **today's order**, a "never miss twice" or "fresh start" line, a live **standard-today** ring, your top goal (its image sharpens as you progress), your systems, your mission, Notion and a rule. **▶ Brief me** reads it aloud. **I'm struggling** opens Steady. |
+| **Log** | The daily check-in. The ring at the top fills **live** as you keep standards, with a chime for each one. Finishing the day plays a completion sound. Logging a slip opens the **reset protocol**. |
+| **Become** | **01 Ideal:** your vision statement, vision board (the cars) and identity statements, each counting real "votes". **02 Now:** the gap, ideal vs your last 28 days for every standard, plus an overall "% aligned" score. **03 Bridge:** goals (max 3, set up with WOOP) and projects (1 main, 1 side, 90-day lock). Then the patterns you're breaking, and **Why this works**: the research behind every feature. |
+| **Stats** | The dashboard: today, the 7-day standard and its change, porn-free streak, days logged. A 90-day trend line, an 18-week heatmap, every standard with its streak and best, **achievements**, the weekly review, trends, insights and a regulation summary. |
+| **Steady** | Emotional regulation. **I feel an urge** (urge surfing), **I'm overwhelmed** (paced breathing), **Name what I feel** (labelling plus a HALT check), and a 1-minute breath. Each tool gives the opposite action and a matching scripture, then asks you to re-rate the feeling, so the app learns which tools actually work for you. |
+| **Library** | Your knowledge base, so you don't need to go anywhere else. **The Code**: 17 laws, one operating philosophy built from all 28 books, each linked to its sources. **Books**: every book distilled into its argument, its principles (idea + how to apply it), a verified quote, how Jadon OS uses it, and, for books like *The 48 Laws of Power* or *The Rational Male*, **how to hold it** as a Christian man. Track reading status and write notes with Adler's four questions. **Feed**: curate scriptures, speak-life lines, headlines, rules and images. |
+
+**The library feeds the OS.** Home shows **Today's lesson**: a principle chosen to match your weakest area, with an "Apply today" action, and **▶ Brief me** reads it aloud. Steady shows wisdom matched to the emotion you named. The reset protocol after a slip draws on Syed and Frankl. Achievements reward finished books with full notes. Switch any book out of the daily rotation from its page.
+
+### Gamification that isn't fake
+- **Standards** are the daily bar: up on time, Bible, trained, protein, porn-free, scrolling under the limit, read, spoke up, delivered (output 4+). Your **day score** is simply standards kept ÷ standards logged. Rest days don't count against you for gym.
+- **Streaks** show the current run and your best. Two misses in a row raise a **"never miss twice"** flag. One miss doesn't, because research on habit formation found a single missed day doesn't undo a habit (Lally 2010).
+- **Achievements** (21) only unlock from real thresholds in your log, such as 30 days porn-free, a full 90-day lock completed, or bouncing back with a 75%+ day straight after a sub-40% day. Your existing history is counted quietly the first time you open this version.
+- **Sounds and vibration:** a chime when you keep a standard, a chord when a day is complete, a bigger chord for achievements, finished projects and goals. Switch them off in ⚙ Settings.
+- **Goal images:** choose a car (or anything) for a goal. It starts blurred and dark, and becomes sharper and brighter as you get closer.
+
+### The psychology (short version)
+Self-discrepancy theory (Higgins) → the Ideal vs Now gap. WOOP and if-then plans (Oettingen; Gollwitzer) → how goals are set. Goal-setting theory (Locke & Latham) → number, deadline and pace line. Goal-gradient (Kivetz) → milestones and the image reveal. The progress principle (Amabile) → instant feedback on small wins. Identity votes (Bem; Clear) → identity statements. Abstinence violation effect (Marlatt) and self-compassion (Breines & Chen) → how defeat is handled. Fresh start effect (Dai, Milkman & Riis) → Mondays and the 1st of the month. Affect labelling (Lieberman), the process model (Gross), cyclic sighing (Balban 2023), urge surfing (Bowen & Marlatt) and DBT's STOP and opposite action (Linehan) → Steady. The full write-ups are in the app under **Become → Why this works**.
+
+**How the briefing thinks:** it finds your weakest area this week (Execution → Spirit → Sleep → Body → Mind), then picks content tagged for that area. For example, a week of porn slips pulls *purity* and *faith* content, and having no main project pulls *execution* and *fear*. The picks stay the same all day and change at midnight.
+
+---
+
+## 2. Try it on your computer first (optional, 5 min)
+
+1. Open VS Code. **File → Open Folder…** and pick the `Jadon OS` folder.
+2. Click the **Extensions** icon on the left (four little squares). Search **Live Server** (by Ritwick Dey). Click **Install**.
+3. Right-click `index.html` → **Open with Live Server**. A browser tab opens with the app.
+4. To see it phone-sized: press **F12**, then click the small phone icon at the top of the panel that opens.
+
+> Data you enter here stays in *this computer's browser only*. Treat it as a test.
+
+---
+
+## 3. Put it online with GitHub Pages (15 min)
+
+### 3a. Create a GitHub account
+Go to <https://github.com> and sign up (free). Skip this if you already have one.
+
+### 3b. Create a repository
+1. Click **+** at the top right → **New repository**.
+2. **Name:** `jadon-os` · choose **Public** (free Pages needs public; only code goes here) · don't tick any boxes → **Create repository**.
+
+### 3c. Upload the files
+1. On the empty repo page, click **uploading an existing file**.
+2. From the `Jadon OS` folder, drag in:
+   - `index.html`, `styles.css`, `app.js`, `analysis.js`, `content.js`, `storage.js`, `fields.js`, `sw.js`, `manifest.json`
+   - `game.js`, `psych.js`, `become.js`, `stats.js`, `steady.js`, `library.js`, `libview.js`
+   - `icon-192.png`, `icon-512.png`, `README.md`, `.gitignore`
+   - the folders **`assets`**, **`apps-script`** and **`analysis`** (drag the folders themselves)
+3. **Do not upload:** backup files (`jadon-os-backup-….json`, `….csv`) or `JADON_OS_BUILD.md` (keep your design notes private).
+4. Click **Commit changes**.
+
+> **Can't see `.gitignore`?** In File Explorer: **View → Show → Hidden items**. If it still won't drag, skip it.
+
+### 3d. Turn on GitHub Pages
+1. In the repo: **Settings** → **Pages** (left menu).
+2. **Source:** Deploy from a branch · **Branch:** `main` and `/ (root)` → **Save**.
+3. Wait 1–2 minutes and refresh. You'll see **"Your site is live at https://YOUR-USERNAME.github.io/jadon-os/"**. That link is your app.
+
+---
+
+## 4. Install it on your Samsung S24 (2 min)
+
+1. On the phone, open **Chrome** (not Samsung Internet) and go to your link.
+2. **⋮** menu → **Add to Home screen** → **Install**.
+3. Open it from the home screen icon from now on. You'll see a short start-up animation, then your briefing.
+
+**Check that offline works:** open it once, turn on Airplane mode, close it fully and reopen it. It should still load.
+
+> Your data is stored inside Chrome on the phone. **Clearing Chrome's data wipes it.** Make backups (section 7).
+
+---
+
+## 5. Connect Google Sheet + Notion (optional, 20 min)
+
+You set up one Google Apps Script that does two jobs. It backs up your data to a private Sheet, and it fetches from Notion. Your Notion key is stored inside Google's servers, never on your phone or on GitHub.
+
+### 5a. The Apps Script (do this first)
+1. Go to <https://sheets.google.com> → blank spreadsheet. Name it **Jadon OS Data**.
+2. **Extensions → Apps Script.** Delete everything in the editor.
+3. Open `apps-script/Code.gs` from this folder (VS Code or Notepad), copy all of it, and paste it in.
+4. On the first code line, replace `CHANGE-ME-to-a-long-random-string` with your own long password, e.g. `kT9!vQ2-mangoes-river-8812`. Keep the quotes around it. **Write it down.**
+5. Click 💾 **Save**.
+6. **Deploy → New deployment** → ⚙ next to "Select type" → **Web app**. Set **Execute as: Me**, **Who has access: Anyone** → **Deploy**.
+7. Click **Authorize access** → choose your account. If you see "Google hasn't verified this app", click **Advanced → Go to (project) (unsafe)** → **Allow**. It's your own script, so this is safe.
+8. Copy the **Web app URL** (it ends in `/exec`).
+9. In the app: ⚙ **Settings → Connection**. Paste the URL and type your secret. Tap **Sync to Sheet**. You should see "Synced". The Sheet gets **Days**, **Projects**, **Weekly**, **Goals** and **Regulate** tabs. (If you set up the script before this version, paste the new `Code.gs` in and redeploy as a new version.)
+
+"Anyone" is safe because the script ignores any request without your secret. Never share the URL or the secret.
+
+### 5b. Notion
+**Step 1: create a Notion connection (your key)**
+1. Go to <https://www.notion.so/profile/integrations> → **New integration**.
+2. Name: `Jadon OS` · pick your workspace · Type: **Internal** → **Save**.
+3. Copy the **Internal Integration Secret**. It starts with `ntn_` or `secret_`.
+
+**Step 2: share your databases with it**
+1. In Notion, open your **tasks database** (as a full page).
+2. **•••** (top right) → **Connections** → **Connect to** → `Jadon OS`.
+3. Copy the database ID. Click **Share → Copy link**. The link looks like `notion.so/yourname/`**`1a2b3c4d5e6f…`**`?v=…`. The ID is the 32-character code before `?v=`.
+
+**Step 3: (optional) a Notion page for curating content**
+Create a new **database** in Notion called **Jadon OS Feed** with these exact columns:
+
+| Column | Type | Example |
+|---|---|---|
+| **Text** | Title | `Bold as a lion.` |
+| **Kind** | Select with options: `Verse`, `Speak life`, `Headline`, `Reminder` | `Headline` |
+| **Reference** | Text | `Proverbs 28:1` |
+| **Tags** | Multi-select: faith, fear, discipline, purity, focus, peace, rest, identity, execution | `fear`, `identity` |
+| **Active** | Checkbox (optional) | ☑ |
+
+Connect it to `Jadon OS` the same way and copy its ID.
+
+**Step 4: give the IDs to the Apps Script**
+1. In Apps Script: ⚙ **Project Settings** (left side) → scroll to **Script properties** → **Add script property**. Add:
+   - `NOTION_TOKEN` → your secret from Step 1
+   - `NOTION_TASKS_DB` → the tasks database ID
+   - `NOTION_FEED_DB` → the feed database ID (skip if you didn't make one)
+2. **Save script properties.**
+3. **Redeploy** (needed after any script change): **Deploy → Manage deployments → ✏️ → Version: New version → Deploy**. The URL stays the same.
+
+**Step 5: switch it on**
+In the app: ⚙ **Settings → Connection** → turn on **Show Notion tasks on Home** → tap **Test Notion**. You should see "Notion OK: N open tasks".
+
+From now on, Home refreshes your Notion tasks automatically each time you open the app (at most every 20 minutes). It shows tasks that aren't done and are due today, overdue or undated. Tap a task to open it in Notion. To bring in your Notion content library, go to **Feed → Pull from Notion**.
+
+---
+
+## 6. Curating what you're fed
+
+Open **Library → Feed**. Pick a type: **Verse**, **Speak life**, **Headline**, **Reminder** or **Images**.
+
+- **+ Add**: write your own. Tag it so the briefing knows when to use it.
+- **★**: the item shows up three times as often.
+- **On/Off**: keep it in your library without it showing.
+- **Edit / Delete**: change or remove anything, including the starting content.
+- **Images → + Add images from phone**: add your own wallpapers (like the GOD'S PLAN, lock in., Trust in GOD and portrait images). They're shrunk and **kept on the phone only**. They aren't uploaded to GitHub.
+- **Pull from Notion**: replaces your Notion items with what's currently in your Notion feed database. Items you wrote in the app aren't touched.
+
+The images that ship with the app (city, Porsches, crosses, names of God, faces) are in `assets/wall/`. The three images with people in them weren't included because the repo is public. Add them from your phone instead.
+
+---
+
+## 7. Backups
+
+Until Sheet sync is set up, do this **every week**: ⚙ **Settings → Export JSON**. The file goes to **Downloads**. Copy it to Google Drive.
+
+**To restore:** ⚙ **Settings → Restore from JSON**. This replaces everything in the app.
+
+The JSON backup includes your logs, projects, reviews and Feed text. It **does not include images you added from your phone**. Keep the originals.
+
+**Never upload backup files to GitHub.**
+
+---
+
+## 8. Changing the app later
+
+Ask Claude in VS Code to make the change. Then:
+
+1. Open `sw.js` and bump the version: `jadon-os-v5` → `jadon-os-v6` (and so on). **If you skip this, the phone keeps the old version.**
+2. On GitHub: repo → **Add file → Upload files** → drag in the changed files → **Commit changes**.
+3. Wait 1–2 minutes. Close the app fully and reopen it, twice if needed.
+
+Your data isn't affected by code updates.
+
+- **Add a daily field:** one line in `fields.js`. (Rule: if you add a field, remove one.)
+- **Tune the status thresholds:** the `CFG` block at the top of `analysis.js`.
+- **Change the starting content library:** `content.js` (affects fresh installs only; use the Feed tab for your own phone).
+
+---
+
+## 9. Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| GitHub page shows **404** | Wait 2 more minutes. `index.html` must be at the top level of the repo, not inside a folder. |
+| Home image is black / font looks plain | The `assets` folder wasn't uploaded, or it's nested wrongly. It should be `jadon-os/assets/wall/…` and `jadon-os/assets/fonts/…`. |
+| No **Install** option | Use Chrome, and check that the address starts with `https://`. Reload and try again. |
+| Changes don't show on the phone | Bump the version in `sw.js`. Close and reopen the app twice. |
+| **Sync failed: bad secret** | The secret in the app must exactly match the one in Code.gs (it's case-sensitive). |
+| **Failed to fetch** | Check internet. The URL must end in `/exec` and access must be **Anyone**. |
+| **Notion: Could not find database** | Connect the database to the `Jadon OS` integration (5b Step 2) and check the ID. |
+| **NOTION_TOKEN is not set** | Add it in Script properties, then redeploy as a new version. |
+| Notion worked, now fails after editing the script | Redeploy as a new version (5b Step 4.3). |
+| **▶ Brief me** is silent, or the voice is weak | Turn the volume up. In ⚙ **Settings → Voice**, try each voice with **Test voice** and lower Depth and Pace. For more voices on the S24: phone **Settings → General management → Text-to-speech → Preferred engine: Speech Recognition and Synthesis from Google → ⚙ → Install voice data → English (United Kingdom)**, then try the male voices. |
+| The start-up animation is annoying | It only plays when you first open the app. Tap it to skip. If the phone's "Remove animations" accessibility setting is on, it's skipped entirely. |
+| Data disappeared | Chrome's site data was cleared. Restore from your latest JSON backup. |
+
+---
+
+## 10. What each file does
+
+| File | What it is |
+|---|---|
+| `index.html` | Page skeleton: start-up screen, top bar, tabs |
+| `styles.css` | The whole look: black and white, heavy type, grain, red light-line, motion |
+| `app.js` | Screens, briefing, Brief me voice, Feed editor, Notion refresh |
+| `content.js` | Starting library (scriptures, speak-life lines, headlines, rules) and how picks are made |
+| `game.js` | Standards, day score, streaks, achievements, sounds, toasts |
+| `psych.js` | The research write-ups, the emotion → tool map, urge-surfing prompts |
+| `become.js` | Ideal self, identities, the gap, goals (WOOP), patterns |
+| `stats.js` | The dashboard: trend line, heatmap, standards, achievements |
+| `steady.js` | Emotional regulation: naming, breathing, urge surfing, reframing |
+| `library.js` | The 28 books distilled (principles, quotes, lenses) and The Code |
+| `libview.js` | The Library screen: The Code, book pages, reading notes |
+| `analysis.js` | Status rules, today's order, insights, thresholds (`CFG`) |
+| `fields.js` | Daily check-in fields (single source of truth) |
+| `storage.js` | Saving on the phone, backups, Sheet sync, Notion calls, your images |
+| `sw.js` | Offline mode (bump the version on every update) |
+| `manifest.json`, `icon-*.png` | Lets Android install it as an app |
+| `assets/fonts/` | Cormorant Garamond font (open licence) |
+| `assets/wall/` | Built-in wallpaper images |
+| `apps-script/Code.gs` | Paste into Google Apps Script: Sheet backup and Notion bridge |
+| `analysis/` | Space for the v2 Python notebooks |
+
+---
+
+## Roadmap toward "Jarvis"
+
+- **Now:** a briefing every time you open the app, chosen from your own data. Voice read-out. Notion tasks and curated content.
+- **Next (after 3 weeks of data):** import your HabitNow and FitNotes history, run the Python analysis, and sharpen today's order with what actually predicts your good days.
+- **Later, opt-in:** an AI-written daily briefing and replies when you talk back. This sends some of your data to an outside AI service, so it will be a switch you turn on. Push notifications at set times need a small server, which can be added through the same Apps Script.
+
+**Privacy:** there's no in-app PIN, so your phone's screen lock is the protection. Sensitive answers only show in your own Log form, and the voice briefing never reads porn-related lines aloud. Correlation is not proof.
