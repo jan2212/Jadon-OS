@@ -226,7 +226,7 @@ The JSON backup includes your logs, projects, reviews and Feed text. It **does n
 
 Ask Claude in VS Code to make the change. Then:
 
-1. Open `sw.js` and bump the version: `jadon-os-v8` → `jadon-os-v9` (and so on). **If you skip this, the phone keeps the old version.**
+1. Open `sw.js` and bump the version: `jadon-os-v9` → `jadon-os-v10` (and so on). **If you skip this, the phone keeps the old version.**
 2. On GitHub: repo → **Add file → Upload files** → drag in the changed files → **Commit changes**.
 3. Wait 1–2 minutes. Close the app fully and reopen it, twice if needed.
 
