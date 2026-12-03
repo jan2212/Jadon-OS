@@ -83,11 +83,18 @@ function todoist(body) {
   const token = prop('TODOIST_TOKEN');
   if (!token) throw new Error('TODOIST_TOKEN is not set in Script properties');
   const h = { Authorization: 'Bearer ' + token };
-  if (body.op === 'close') {
-    const r = UrlFetchApp.fetch('https://api.todoist.com/api/v1/tasks/' + encodeURIComponent(body.id) + '/close',
-      { method: 'post', headers: h, muteHttpExceptions: true });
-    if (r.getResponseCode() >= 300) throw new Error('Todoist: ' + r.getResponseCode());
-    return { ok: true };
+  const api = (path, payload) => {
+    const r = UrlFetchApp.fetch('https://api.todoist.com/api/v1/' + path, { method: 'post', headers: h, muteHttpExceptions: true,
+      contentType: 'application/json', payload: JSON.stringify(payload || {}) });
+    if (r.getResponseCode() >= 300) throw new Error('Todoist: ' + r.getResponseCode() + ' ' + r.getContentText().slice(0, 120));
+    return r.getContentText() ? JSON.parse(r.getContentText() || '{}') : {};
+  };
+  if (body.op === 'close') { api('tasks/' + encodeURIComponent(body.id) + '/close'); return { ok: true }; }
+  if (body.op === 'reopen') { api('tasks/' + encodeURIComponent(body.id) + '/reopen'); return { ok: true }; }
+  if (body.op === 'add') { const t = api('tasks', { content: String(body.title || '').slice(0, 500), due_string: body.due || undefined }); return { ok: true, id: t.id }; }
+  if (body.op === 'update') {
+    const p = {}; if (body.title) p.content = String(body.title).slice(0, 500); if (body.due) p.due_string = body.due;
+    api('tasks/' + encodeURIComponent(body.id), p); return { ok: true };
   }
   const q = body.query || 'today | overdue';
   let tasks = [], cursor = '';

@@ -112,7 +112,7 @@ const Storage = (() => {
   const sync = async state => (await call(state, { days: dayRows(state), projects: state.projects, weekly: state.weekly,
     goals: state.goals.map(({ entries, ...g }) => ({ ...g, entries: entries.length })), regulate: state.regulate })).at;
   const notion = state => call(state, { action: 'notion' });
-  const todoist = (state, extra) => call(state, { action: 'todoist', query: state.settings.todoistQuery, ...extra });
+  const todoist = (state, extra) => call(state, { action: 'todoist', query: `(${state.settings.todoistQuery || 'today'}) | overdue | next 14 days`, ...extra });   // + 2 weeks ahead for the timeline
   const tts = (state, text) => call(state, { action: 'tts', text, voice: state.settings.elevenVoice || undefined });
   const voices = state => call(state, { action: 'voices' });
 

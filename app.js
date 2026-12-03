@@ -4,7 +4,6 @@ let state = Storage.load();
 let view = 'home';
 let curDate = today();
 let stopOpen = null;          // (legacy; missions use stopOpen2 in become.js)
-let shuffle = 0;              // ↻ on Home cycles to another set of content
 let feedFilter = 'verse';
 let draft = null;             // Feed item being added/edited
 let brief = {};               // what Home is showing, for "Brief me"
@@ -75,8 +74,9 @@ const wallSrc = w => !w ? '' : w.mine ? (imgURL.get(w.id) || '') : w.src;
 // =============== HOME (the briefing) ===============
 function viewHome() {
   const t = today(), st = computeStatus(state), focus = focusArea(st);
-  const tags = focus ? AREA_TAGS[focus] : [];
-  const seed = t + '#' + shuffle;
+  // One theme per day: picked once, saved (and synced), so it doesn't drift as you log or switch devices. ↻ re-picks.
+  if (!state.daily || state.daily.date !== t) { state.daily = { date: t, seed: t, tags: focus ? AREA_TAGS[focus] : [] }; save(); }
+  const { seed, tags } = state.daily;
   const head = pickContent(state.feed, 'headline', seed, tags);
   const verse = pickContent(state.feed, 'verse', seed, tags);
   const life = pickContent(state.feed, 'life', seed, tags);
@@ -91,7 +91,7 @@ function viewHome() {
   const morningDone = !!e.wake, eveningDone = e.morale !== undefined && e.output !== undefined;
   const sunday = parseKey(t).getDay() === 0;
   const reviewDone = state.weekly.some(w => w.week === weekStart(t) && w.saved);
-  const tasks = state.settings.todoistOn && state.todoist ? sortTasks(state.todoist.tasks || []) : null;
+  const tasks = state.settings.todoistOn && state.todoist ? sortTasks((state.todoist.tasks || []).filter(x => !x.due || x.due <= t)) : null;
   const lesson = pickLesson(seed, tags);
   brief = { greet: greeting(), head, verse, life, lesson, order: st.spirit.pornProblem && focus === 'spirit' ? '' : order, tasks };
 
@@ -123,7 +123,6 @@ function viewHome() {
     <div class="hero-shade"></div>
     <div class="hero-top"><span>Briefing</span><span>${dayStamp(t)}</span></div>
     <div class="hero-mid">
-      ${head && head.ref ? `<div class="kicker">${esc(head.ref)}</div>` : ''}
       <h1 class="headline">${words.map((w, i) => `<span style="--w:${i}" class="${i === words.length - 1 && words.length > 1 ? 'tone' : ''}">${esc(w)}</span>`).join(' ')}</h1>
     </div>
     <div class="hero-bottom">
@@ -154,13 +153,14 @@ function viewHome() {
       <button class="tick" data-act="tdClose" data-id="${esc(x.id)}" aria-label="Complete"></button>
       <span class="tt">${esc(x.title)}</span>${x.due && x.due < t ? `<span class="late">overdue</span>` : ''}</li>`).join('')}</ul>
       ${tasks.length > 5 ? `<p class="muted">+${tasks.length - 5} more in Todoist. Finish these first.</p>` : ''}` : '<p class="muted">Nothing due. Clear deck.</p>'}
+    ${taskAdd()}
   </section>` : ''}
 
   <section class="mission">
     <div class="eyebrow">Mission</div>
-    ${main ? missionBlock(main) : `<p class="big">Nothing committed.</p><p class="muted">A man without a main mission drifts. Pick one.</p>
-      <button class="btn primary" data-act="mNew" data-v="main">Commit one</button>`}
-    ${sideMissions().map(p => `<div class="mgoal" data-act="nav" data-v="become"><div class="row small"><span>${esc(p.name)}</span><span class="dim">${Math.round(goalP(p) * 100)}%</span></div>
+    ${(() => { const lead = mainMission() || sideMissions()[0]; return lead ? missionBlock(lead) : `<p class="big">Nothing committed.</p><p class="muted">A man without a mission drifts. Pick one.</p>
+      <button class="btn primary" data-act="mNew" data-v="main">Commit one</button>`; })()}
+    ${sideMissions().filter(p => p !== (mainMission() || sideMissions()[0])).map(p => `<div class="mgoal" data-act="nav" data-v="become"><div class="row small"><span>${esc(p.name)}</span><span class="dim">${isOngoing(p) ? `${shows(p)}/${p.showTarget} days ${showBtn(p)}` : Math.round(goalP(p) * 100) + '%'}</span></div>
       <div class="tail"><i style="--w:${goalP(p) * 100}%"></i></div></div>`).join('')}
   </section>
 
@@ -182,7 +182,13 @@ function ring(name, s) {
     <b>${name}</b><span>${LABEL[s.level]}</span></button>`;
 }
 
+const showBtn = p => { const on = (p.shows || []).includes(today());
+  return `<button class="mshow ${on ? 'on' : ''}" data-act="mShow" data-id="${p.id}" aria-label="${on ? 'Undo: showed up today' : 'I showed up today'}">${on ? '✓' : '+'}</button>`; };
 function missionBlock(p) {
+  if (isOngoing(p)) return `<div class="mname">${esc(p.name)}</div>
+    <div class="mday"><b>${shows(p)}</b><span>/ ${p.showTarget} days shown up · this week ${weekShows(p)}/${p.perWeek}</span></div>
+    <div class="tail"><i style="--w:${missionP(p) * 100}%"></i></div>
+    <div class="row"><button class="btn ${(p.shows || []).includes(today()) ? '' : 'primary'}" data-act="mShow" data-id="${p.id}">${(p.shows || []).includes(today()) ? '✓ Showed up today' : 'I showed up today'}</button></div>`;
   const total = Math.max(1, daysBetween(p.start, p.lockUntil));
   const day = daysBetween(p.start, today()) + 1;
   const pct = Math.min(100, day / total * 100);
@@ -556,6 +562,7 @@ function viewSettings() {
       ${inp('sheetSecret', 'password', 'Secret')}
       ${tog('autoSync', 'Keep this device in sync with my other devices')}
       <button class="btn primary" data-act="devSync">Sync now</button>
+      <p class="muted small">App version: <b>${esc((window.APPV || '').replace('jadon-os-', '') || 'unknown')}</b>. Both devices should show the same.</p>
       <p class="muted" id="devMsg">${s.syncRev ? 'Last synced version: ' + new Date(s.syncRev).toLocaleString() : 'Not synced between devices yet.'}</p>
       <button class="btn" data-act="sync">Back up to Sheet tabs</button>
       <p class="muted" id="syncMsg">${s.lastSync ? 'Last sync: ' + new Date(s.lastSync).toLocaleString() : 'Never synced'}</p>
@@ -637,6 +644,9 @@ async function syncImages() {
 
 // =============== TODOIST ===============
 let tdBusy = false, voiceList = null;
+// Add a task straight into Todoist. "When" takes Todoist's own words: today, fri, next week, 12 Jan.
+const taskAdd = () => `<div class="tadd"><input id="tdNew" type="text" placeholder="Add a task"><input id="tdWhen" type="text" placeholder="today" aria-label="When">
+  <button class="btn" data-act="tdAdd">Add</button></div>`;
 const sortTasks = ts => [...ts].sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999') || (b.pri || 1) - (a.pri || 1));
 async function refreshTodoist(manual) {
   if (tdBusy) return;
@@ -648,7 +658,7 @@ async function refreshTodoist(manual) {
     state.todoist = { tasks: j.tasks || [], at: new Date().toISOString() };
     save();
     if (manual && msg()) msg().textContent = `Todoist OK: ${state.todoist.tasks.length} open tasks match "${state.settings.todoistQuery}".`;
-    if (view === 'home') render(false);
+    if ((view === 'home' || view === 'vision') && !document.activeElement.matches('input, textarea')) render(false);
   } catch (e) {
     if (manual) { if (msg()) msg().textContent = 'Todoist failed: ' + e.message; else toast('Todoist failed', e.message); }
   } finally { tdBusy = false; }
@@ -657,7 +667,7 @@ function autoTodoist() {
   const s = state.settings;
   if (!s.todoistOn || !s.sheetUrl || !navigator.onLine) return;
   const age = state.todoist && state.todoist.at ? Date.now() - new Date(state.todoist.at) : Infinity;
-  if (age > 10 * 60 * 1000) refreshTodoist(false);
+  if (age > 2 * 60 * 1000) refreshTodoist(false);   // changes made in Todoist show up within ~2 minutes
 }
 
 // =============== EVENTS ===============
@@ -680,7 +690,7 @@ document.addEventListener('click', async ev => {
       if (premiumOn()) sayPremium(line); else say(line);
       break;
     }
-    case 'shuffle': shuffle++; render(true); break;
+    case 'shuffle': state.daily = { ...state.daily, seed: today() + '#' + Date.now() }; save(); render(true); break;
     case 'goWeekly': go('stats'); $('#weekly').scrollIntoView({ behavior: 'smooth' }); break;
 
     case 'set': {
@@ -766,6 +776,25 @@ document.addEventListener('click', async ev => {
       catch (e) { state.todoist.tasks.push(t); save(); render(false); toast('Could not complete in Todoist', e.message); }
       break;
     }
+    case 'tdAdd': {
+      const title = $('#tdNew').value.trim(), due = $('#tdWhen').value.trim() || 'today';
+      if (!title) return $('#tdNew').focus();
+      const tmp = { id: 'tmp' + uid(), title, pri: 1, due: due === 'today' ? today() : '', recurring: false };
+      state.todoist = state.todoist || { tasks: [], at: '' };
+      state.todoist.tasks.push(tmp); save(); render(false);
+      try { await Storage.todoist(state, { op: 'add', title, due }); Sound.kept(); }
+      catch (e) { toast('Could not add to Todoist', e.message); }
+      state.todoist.at = ''; refreshTodoist(false);
+      break;
+    }
+    case 'tdLater': {
+      const t = state.todoist && state.todoist.tasks.find(x => String(x.id) === id);
+      if (!t || t.recurring) return;
+      const was = t.due; t.due = addDays(today(), 1); save(); render(false);
+      try { await Storage.todoist(state, { op: 'update', id, due: 'tomorrow' }); }
+      catch (e) { t.due = was; save(); render(false); toast('Could not move it in Todoist', e.message); }
+      break;
+    }
     case 'vMode': state.settings.voiceMode = b.dataset.v; save(); render(false); break;
     case 'vList': {
       try { voiceList = (await Storage.voices(state)).voices; render(false); }
@@ -837,7 +866,7 @@ function tick() {
   const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
   $('#clock').textContent = now;
   $('#navClock').textContent = now + ' · ' + dayStamp(today());
-  if (today() !== lastToday) { lastToday = today(); curDate = today(); shuffle = 0; if (view === 'home' || view === 'log') render(false); }
+  if (today() !== lastToday) { lastToday = today(); curDate = today(); if (view === 'home' || view === 'log') render(false); }
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { tick(); autoTodoist(); pullSync(); } });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') document.body.classList.remove('menu'); });
@@ -869,6 +898,7 @@ function boot() {
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !window.__reloaded) { window.__reloaded = true; location.reload(); } });
   }
   Storage.persist();
+  if (window.caches) caches.keys().then(k => { window.APPV = k.filter(x => x.startsWith('jadon-os')).sort().pop(); }).catch(() => {});
   checkAchievements(true);   // count what your existing data already earned, quietly
   tick(); setInterval(tick, 15000);
   document.body.classList.toggle('mono', !!state.settings.mono);

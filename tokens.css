@@ -267,3 +267,13 @@ main > section.bgal { display: block !important; border-top: 0 !important; paddi
 .closed summary { cursor: pointer; font: 500 var(--fs-label)/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--ivory-3); margin: var(--s-5) 0 var(--s-3); }
 .closed .row { display: flex; justify-content: space-between; gap: var(--s-3); padding: var(--s-3) 0; border-top: 1px solid var(--line); }
 .mission .row.small:first-of-type { margin-bottom: var(--s-2); }
+
+/* Add a task (Home + Timeline) */
+.tadd { display: grid; grid-template-columns: minmax(0, 1fr) 6.5rem auto; gap: var(--s-2); margin-top: var(--s-4); }
+.tadd input { min-width: 0; }
+.tline li.tday .tlist li { padding: 6px 0; border-top: 0; }
+.tline li.tday .tlist .tt { flex: 1; }
+.tline li.tday .link { font-size: var(--fs-label); }
+/* Ongoing missions: the small "showed up" tick on side lines */
+.mshow { margin-left: var(--s-2); width: 1.6rem; height: 1.6rem; border: 1px solid var(--ivory-4); border-radius: 2px; background: none; color: var(--ivory-2); cursor: pointer; }
+.mshow.on { border-color: var(--brass); color: var(--brass-hi); }

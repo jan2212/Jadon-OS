@@ -82,6 +82,7 @@ function viewVision() {
   <section class="vtimeline">
     <div class="eyebrow">Timeline <span class="dim">· everything with a date</span></div>
     ${timelineHTML()}
+    ${state.settings.todoistOn ? taskAdd() : ''}
   </section>`;
 }
 
@@ -118,21 +119,34 @@ function visionForm() {
     <div class="row"><button class="btn primary" data-act="vSave">${d.id ? 'Save' : 'Put it on the board'}</button><button class="btn" data-act="vCancel">Cancel</button></div></div>`;
 }
 
+// Todoist tasks for the next two weeks, one row per day (overdue ones sit on today).
+function taskDays(t) {
+  if (!state.settings.todoistOn || !state.todoist) return [];
+  const by = {}, end = addDays(t, 14);
+  for (const x of state.todoist.tasks || []) if (x.due && x.due <= end) (by[x.due < t ? t : x.due] = by[x.due < t ? t : x.due] || []).push(x);
+  return Object.keys(by).map(d => ({ d, tasks: sortTasks(by[d]) }));
+}
+
 function timelineHTML() {
   const t = today();
   const ev = [
     ...state.projects.filter(p => p.status === 'active').map(p => {
       const fc = goalForecast(p);
-      return { d: p.lockUntil, k: (p.type === 'main' ? 'Main' : 'Side') + ' mission finish', n: p.name, warn: fc && fc.late ? `pace says ${fmtDate(fc.eta)}` : '' };
+      return { d: p.lockUntil, k: (p.type === 'main' ? 'Main' : 'Side') + (p.kind === 'ongoing' ? ' mission review' : ' mission finish'), n: p.name, warn: fc && fc.late ? `pace says ${fmtDate(fc.eta)}` : '' };
     }),
     ...state.vision.items.map(x => ({ d: x.target, k: 'Vision · ' + HORIZONS.find(h => h[0] === x.horizon)[1], n: x.title })),
     { d: nextWindow(), k: 'Next review window', n: 'Change the board only here' },
-  ].filter(e => e.d).sort((a, b) => a.d.localeCompare(b.d));
+    ...taskDays(t),
+  ].filter(e => e.d).sort((a, b) => a.d.localeCompare(b.d) || (b.tasks ? 1 : 0) - (a.tasks ? 1 : 0));
   if (ev.length <= 1) return '<p class="muted">Add missions and vision items. Their dates line up here so you can see what comes first.</p>';
   let marked = false;
   const rows = ev.map(e => {
     const pre = !marked && e.d >= t ? (marked = true, `<li class="tnow"><span>Today</span><b>${fmtDate(t)}</b></li>`) : '';
     const n = daysBetween(t, e.d);
+    if (e.tasks) return pre + `<li class="tday"><span>${n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : parseKey(e.d).toLocaleDateString(undefined, { weekday: 'short' })}</span>
+      <div><ul class="tlist">${e.tasks.map(x => `<li class="p${x.pri || 1}"><button class="tick" data-act="tdClose" data-id="${esc(x.id)}" aria-label="Complete"></button>
+        <span class="tt">${esc(x.title)}</span>${x.due < t ? '<span class="late">overdue</span>' : ''}${!x.recurring && x.due <= t ? `<button class="link" data-act="tdLater" data-id="${esc(x.id)}">Tomorrow</button>` : ''}</li>`).join('')}</ul>
+        <div class="dim small">Todoist · ${fmtDate(e.d)}</div></div></li>`;
     return pre + `<li class="${e.d < t ? 'past' : ''}"><span>${n < 0 ? Math.abs(n) + ' days ago' : n < 60 ? n + ' days' : monthsBetween(t, e.d) + ' months'}</span>
       <div><b>${esc(e.n)}</b><div class="dim small">${esc(e.k)} · ${fmtDate(e.d)}${e.warn ? ` · <em class="down">${esc(e.warn)}</em>` : ''}</div></div></li>`;
   }).join('');

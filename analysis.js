@@ -103,7 +103,7 @@ function computeStatus(state) {
       detail: `Bible ${b}/7 · porn-free ${pornFreeStreak(state.days)} days · spoke up ${count(es, 'spokeUp')}/7` };
   }
   { // Execution
-    const main = activeProject(state, 'main');
+    const main = activeProject(state, 'main') || activeProject(state, 'side');
     const o = avg(es.map(e => e.output));
     let level;
     if (!main) level = 'off';
