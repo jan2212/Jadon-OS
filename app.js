@@ -16,7 +16,8 @@ const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
 let savedTimer;
-function save() {
+function save(fromSync) {
+  if (!fromSync) { state.settings.syncDirty = true; schedulePush(); }
   Storage.save(state);
   const el = $('#saved');
   el.classList.add('show');
@@ -553,7 +554,10 @@ function viewSettings() {
     <div class="card">
       ${inp('sheetUrl', 'url', 'Web app URL')}
       ${inp('sheetSecret', 'password', 'Secret')}
-      <button class="btn primary" data-act="sync">Sync to Sheet</button>
+      ${tog('autoSync', 'Keep this device in sync with my other devices')}
+      <button class="btn primary" data-act="devSync">Sync now</button>
+      <p class="muted" id="devMsg">${s.syncRev ? 'Last synced version: ' + new Date(s.syncRev).toLocaleString() : 'Not synced between devices yet.'}</p>
+      <button class="btn" data-act="sync">Back up to Sheet tabs</button>
       <p class="muted" id="syncMsg">${s.lastSync ? 'Last sync: ' + new Date(s.lastSync).toLocaleString() : 'Never synced'}</p>
       ${tog('todoistOn', 'Show Todoist tasks on Home')}
       <label>Todoist filter <span class="dim">(same syntax as in Todoist)</span><input type="text" data-s="todoistQuery" value="${esc(s.todoistQuery)}"></label>
@@ -567,6 +571,44 @@ function viewSettings() {
       <label class="btn filebtn">Restore from JSON<input type="file" id="restore" accept=".json,application/json"></label>
       <p class="muted">Data lives only on this phone. Export a JSON backup weekly until Sheet sync is set up.</p>
     </div></div>`;
+}
+
+// =============== DEVICE SYNC ===============
+// On open (and whenever you come back to the app) it fetches the shared copy; a few seconds after any change it sends yours.
+let pushTimer = null, syncBusy = false;
+const syncOn = () => state.settings.autoSync && !!state.settings.sheetUrl && !!state.settings.sheetSecret && navigator.onLine;
+function schedulePush() { clearTimeout(pushTimer); if (syncOn()) pushTimer = setTimeout(pushSync, 3000); }
+function syncMsg(t) { const m = $('#devMsg'); if (m) m.textContent = t; }
+async function pullSync(manual) {
+  if (!syncOn() || syncBusy) return;
+  syncBusy = true;
+  try {
+    const j = await Storage.pull(state);
+    if (!j.data) { syncBusy = false; return pushSync(); }                 // first device: start the shared copy
+    if (j.rev === state.settings.syncRev) { if (state.settings.syncDirty) { syncBusy = false; return pushSync(); } syncMsg('Up to date · ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })); return; }
+    const remote = Storage.normalize(JSON.parse(j.data));
+    const dirty = state.settings.syncDirty || !state.settings.syncRev;   // first sync on this device: always merge, never replace
+    state = dirty ? Storage.merge(state, remote) : Storage.keepLocal(state, remote);
+    state.settings.syncRev = j.rev;
+    save(true);
+    syncMsg('Updated from your other device · ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+    if (!bEdit && !vDraft && !draft) render(false);
+    if (dirty) { syncBusy = false; return pushSync(); }
+  } catch (e) { syncMsg('Sync failed: ' + e.message); if (manual) alert('Sync failed: ' + e.message); }
+  finally { syncBusy = false; }
+}
+async function pushSync() {
+  if (!syncOn() || syncBusy) return;
+  syncBusy = true;
+  try {
+    const j = await Storage.push(state);
+    state.settings.syncRev = j.rev; state.settings.syncDirty = false; Storage.save(state);
+    syncMsg('Synced · ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+  } catch (e) {
+    syncBusy = false;
+    if (e.message === 'stale') return pullSync();                         // the other device saved first: merge, then send
+    syncMsg('Sync failed: ' + e.message);
+  } finally { syncBusy = false; }
 }
 
 // =============== TODOIST ===============
@@ -688,6 +730,7 @@ document.addEventListener('click', async ev => {
     case 'sToggle': state.settings[k] = !state.settings[k]; save(); render(false); if (k === 'todoistOn' && state.settings.todoistOn) refreshTodoist(false); break;
     case 'menu': document.body.classList.toggle('menu'); break;
     case 'tdTest': case 'tdRefresh': refreshTodoist(true); break;
+    case 'devSync': syncMsg('Syncing…'); if (!syncOn()) { syncMsg('Add the Apps Script URL and secret above, and switch sync on.'); break; } await pullSync(true); if (state.settings.syncDirty) await pushSync(); break;
     case 'tdClose': {
       const t = state.todoist && state.todoist.tasks.find(x => String(x.id) === id);
       if (!t) return;
@@ -770,7 +813,7 @@ function tick() {
   $('#navClock').textContent = now + ' · ' + dayStamp(today());
   if (today() !== lastToday) { lastToday = today(); curDate = today(); shuffle = 0; if (view === 'home' || view === 'log') render(false); }
 }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { tick(); autoTodoist(); } });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { tick(); autoTodoist(); pullSync(); } });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') document.body.classList.remove('menu'); });
 
 let bootDone = false;
@@ -807,5 +850,6 @@ function boot() {
   }
   boot();
   autoTodoist();
+  pullSync();
   setTimeout(prepBrief, 4000);
 })();

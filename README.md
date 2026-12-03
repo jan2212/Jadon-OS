@@ -131,6 +131,9 @@ You set up one Google Apps Script that does several jobs. It backs up your data 
 
 "Anyone" is safe because the script ignores any request without your secret. Never share the URL or the secret.
 
+### Phone ⇄ computer sync
+Once the Apps Script is connected **on each device** (same URL and secret in **Settings → Connection**), they stay in step automatically: each device fetches the shared copy when you open the app and sends its changes a few seconds after you make them. The shared copy lives in a hidden **State** tab in your Sheet. If both devices changed things while one was offline, nothing is thrown away: new items from both are kept, and for a day logged on both, the most recently edited version wins. **Settings → Connection → Sync now** forces it. Not synced: photos you added from a phone (they stay on that device), voice and Todoist caches, and the connection details themselves.
+
 ### 5b. Todoist (your tasks on Home)
 1. In Todoist (web or app): **Settings → Integrations → Developer** → copy your **API token**.
 2. In Apps Script: ⚙ **Project Settings** (left side) → **Script properties** → **Add script property**: `TODOIST_TOKEN` → paste the token. **Save script properties.**
@@ -231,7 +234,7 @@ The JSON backup includes your logs, projects, reviews and Feed text. It **does n
 
 Ask Claude in VS Code to make the change. Then:
 
-1. Open `sw.js` and bump the version: `jadon-os-v13` → `jadon-os-v14` (and so on). **If you skip this, the phone keeps the old version.**
+1. Open `sw.js` and bump the version: `jadon-os-v14` → `jadon-os-v15` (and so on). **If you skip this, the phone keeps the old version.**
 2. On GitHub: repo → **Add file → Upload files** → drag in the changed files → **Commit changes**.
 3. Wait 1–2 minutes. Close the app fully and reopen it, twice if needed.
 

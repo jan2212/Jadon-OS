@@ -24,6 +24,8 @@ function doPost(e) {
     if (body.action === 'todoist') return out(todoist(body));
     if (body.action === 'tts') return out(tts(body));
     if (body.action === 'voices') return out(voices());
+    if (body.action === 'pull') return out(pullState());
+    if (body.action === 'push') return out(pushState(body));
   } catch (err) { return out({ ok:false, error: String(err.message || err) }); }
 
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -162,4 +164,32 @@ function testTodoist() {
   Logger.log(t ? 'Token found (' + t.length + ' characters; a Todoist token is 40)' : 'NO TOKEN: add TODOIST_TOKEN in Script properties');
   try { const r = todoist({ query: 'today | overdue' }); Logger.log('Todoist OK: ' + r.tasks.length + ' tasks. First: ' + (r.tasks[0] ? r.tasks[0].title : 'none')); }
   catch (e) { Logger.log('Todoist failed: ' + e.message); }
+}
+
+// ================= Device sync =================
+// One shared copy of your data, kept in a hidden "State" tab, so phone and computer see the same thing.
+// A1 = revision (time of last save), A2… = the data in chunks (a cell holds at most 50,000 characters).
+function stateSheet() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName('State');
+  if (!sh) { sh = ss.insertSheet('State'); sh.hideSheet(); }
+  return sh;
+}
+function pullState() {
+  const sh = stateSheet(), n = sh.getLastRow();
+  if (n < 2) return { ok: true, rev: '', data: null };
+  const vals = sh.getRange(1, 1, n, 1).getValues().map(r => String(r[0]));
+  return { ok: true, rev: vals[0], data: vals.slice(1).join('') };
+}
+function pushState(body) {
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const sh = stateSheet(), cur = sh.getLastRow() ? String(sh.getRange(1, 1).getValue()) : '';
+    if (cur && body.base !== cur) return { ok: false, error: 'stale', rev: cur };   // another device saved first
+    const rev = new Date().toISOString(), text = String(body.data || ''), parts = [];
+    for (let i = 0; i < text.length; i += 45000) parts.push([text.slice(i, i + 45000)]);
+    sh.clearContents();
+    sh.getRange(1, 1, parts.length + 1, 1).setNumberFormat('@').setValues([[rev], ...parts]);
+    return { ok: true, rev };
+  } finally { lock.releaseLock(); }
 }

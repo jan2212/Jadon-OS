@@ -18,6 +18,7 @@ const Storage = (() => {
         voiceMode: 'device',                // 'premium' = ElevenLabs via your Apps Script, 'device' = phone voice
         elevenVoice: '', elevenVoiceName: '', voicePrep: false,
         sheetUrl: '', sheetSecret: '', lastSync: '',
+        autoSync: true, syncRev: '', syncDirty: false,   // keep phone and computer in step (via your Apps Script)
       },
       days: {}, projects: [], weekly: [],
       feed: defaultFeed(),
@@ -115,7 +116,40 @@ const Storage = (() => {
   const tts = (state, text) => call(state, { action: 'tts', text, voice: state.settings.elevenVoice || undefined });
   const voices = state => call(state, { action: 'voices' });
 
-  return { load, save, normalize, persist, csv, download, sync, notion, todoist, tts, voices, call };
+  // ---------- Device sync (phone ⇄ computer) ----------
+  // Settings that belong to one device only: never sent, never overwritten.
+  const LOCAL = ['sheetUrl', 'sheetSecret', 'lastSync', 'syncRev', 'syncDirty', 'autoSync', 'voiceName', 'voicePitch', 'voiceRate', 'voicePrep'];
+  const shareable = state => {
+    const settings = { ...state.settings }; LOCAL.forEach(k => delete settings[k]);
+    const { todoist, ...rest } = state;
+    return JSON.stringify({ ...rest, settings });
+  };
+  const keepLocal = (local, remote) => { LOCAL.forEach(k => { if (k in local.settings) remote.settings[k] = local.settings[k]; }); remote.todoist = local.todoist; return remote; };
+  const union = (r = [], l = [], key = 'id') => { const have = new Set(r.map(x => x[key])); return [...r, ...l.filter(x => !have.has(x[key]))]; };
+  // Both devices changed things: keep everything from both. Same item edited on both → the shared copy wins,
+  // except days, where the most recently edited version of each day wins.
+  function merge(local, remote) {
+    const m = keepLocal(local, remote);
+    for (const k of new Set([...Object.keys(local.days), ...Object.keys(remote.days)])) {
+      const a = local.days[k], b = remote.days[k];
+      m.days[k] = !b ? a : !a ? b : (a.updated || '') > (b.updated || '') ? a : b;
+    }
+    m.projects = union(remote.projects, local.projects);
+    m.weekly = union(remote.weekly, local.weekly, 'week');
+    m.regulate = union(remote.regulate, local.regulate, 'at');
+    m.vision.items = union(remote.vision.items, local.vision.items);
+    m.ideal.identities = union(remote.ideal.identities, local.ideal.identities);
+    m.ideal.patterns = union(remote.ideal.patterns, local.ideal.patterns);
+    m.feed.items = union(remote.feed.items, local.feed.items);
+    m.feed.myImages = union(remote.feed.myImages, local.feed.myImages);
+    m.unlocked = { ...local.unlocked, ...remote.unlocked };
+    m.library.books = { ...local.library.books, ...remote.library.books };
+    return m;
+  }
+  const pull = state => call(state, { action: 'pull' });
+  const push = state => call(state, { action: 'push', base: state.settings.syncRev || '', data: shareable(state) });
+
+  return { load, save, normalize, persist, csv, download, sync, notion, todoist, tts, voices, call, pull, push, merge, keepLocal };
 })();
 
 // Your own images, stored on the phone in IndexedDB (they're too big for normal storage).
