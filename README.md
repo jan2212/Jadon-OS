@@ -53,6 +53,7 @@ The idea behind it: **the ideal man** is out ahead of you. **The current you** h
 ### Accountability: the app as your partner
 - **Ship** (Home, and Become → V): every week, commit to putting one real thing in front of real people. Say what it is and who will see it, mark it shipped, then write what they said and what stung. The streak counts weeks shipped.
 - **Your word** (Home): one promise each morning, judged each evening as kept or broken. Breaking it needs a real sentence about what happened. Home's **Word** figure is your kept rate over 30 days.
+- **Ground** (Home, and on each mission card): progress you can lose. You earn it by acting: showing up (+10), a strong output day (+10), logging progress (+10), keeping your word (+5), shipping (+30). You lose it by slipping, and losses weigh more: porn (−30), breaking your word (−15), a day not logged (−10), doomscrolling past your limit (−10), sleeping in (−5), each missed show-up day (−15), a week with nothing shipped (−40). The thin line on each bar is where you should be by now. Every loss brings up a warning showing what it cost each mission, which you must acknowledge. The weights are at the top of `ground.js` and can be tuned.
 - **Partner** (top of Home): the one thing that most needs saying today. For example: nothing shipped last week, feedback not written down, days without showing up for a mission, a broken word, or a mission behind pace.
 
 ### Gamification that isn't fake
@@ -291,6 +292,7 @@ Your data isn't affected by code updates.
 | `steady.js` | Emotional regulation: naming, breathing, urge surfing, reframing |
 | `library.js` | The 28 books distilled (principles, quotes, lenses) and The Code |
 | `libview.js` | The Library screen: The Code, book pages, reading notes |
+| `ground.js` | Ground: progress earned and lost per mission, and the loss warning |
 | `partner.js` | Accountability: Ship, your word, the Partner call-out |
 | `analysis.js` | Status rules, today's order, insights, thresholds (`CFG`) |
 | `fields.js` | Daily check-in fields (single source of truth) |

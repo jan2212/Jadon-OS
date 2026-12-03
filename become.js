@@ -215,6 +215,7 @@ function missionCard(p) {
     : `<div class="mday"><b data-count="${day}">${day}</b><span>/ ${total} days</span></div><div class="tail"><i style="--w:${timeP(p) * 100}%"></i></div>`}
     ${fc ? `<p class="forecast small"><span class="dim">Needs</span> ${fmtNum(fc.need)} ${esc(m.unit)}/week <span class="dim">· recent pace</span> ${fc.rate == null ? '–' : fmtNum(fc.rate) + ' ' + esc(m.unit) + '/week'}
       ${fc.eta ? `<br><span class="${fc.late ? 'down' : 'up'}">At this pace: ${fmtDate(fc.eta)}${fc.late ? ` · ${fc.lateBy} days after the finish date` : ''}</span>` : fc.rate != null && fc.rate <= 0 ? '<br><span class="down">No forward movement in the last 4 weeks.</span>' : ''}</p>` : ''}
+    ${groundLedger(p)}
     <p class="muted small">${on ? (locked ? 'Review on' : 'Review due since') : locked ? 'Locked until' : 'Lock ended'} ${fmtDate(p.lockUntil)}${on && !locked ? '. Edit to set the next review.' : ''}</p>
     <details class="woop"><summary>Why · first step · plan</summary>
       ${p.why ? `<p><span class="dim">Why</span> ${esc(p.why)}</p>` : ''}

@@ -288,3 +288,19 @@ main > section.bgal { display: block !important; border-top: 0 !important; paddi
 .shiplog li.missed b { color: var(--ivory-3); text-decoration: line-through; }
 .shiplog p { margin: var(--s-1) 0 0; }
 @media (min-width: 900px) { .btile.ship { grid-column: span 2; } }
+
+/* Ground (ground.js): progress you can lose */
+.grow { padding: var(--s-4) 0; border-top: 1px solid var(--line); cursor: pointer; }
+.grow:first-of-type { border-top: 0; }
+.gbar { position: relative; height: 6px; background: var(--night-3); margin: var(--s-2) 0; }
+.gbar i { position: absolute; inset: 0 auto 0 0; width: var(--w); background: var(--brass); transition: width .8s var(--ease); }
+.grow.behind .gbar i { background: #A65A4E; }
+.gbar s { position: absolute; top: -4px; bottom: -4px; width: 1px; background: var(--ivory-2); }
+.ledger { list-style: none; padding: 0; margin: var(--s-3) 0; }
+.ledger li { padding: 4px 0; }
+.ledger li > span:first-child { display: inline-block; min-width: 3.2em; font-family: var(--mono); }
+.gwarn { position: fixed; inset: 0; z-index: 200; background: rgba(7,8,10,.86); display: flex; align-items: center; justify-content: center; padding: var(--gut, 20px); animation: heroIn .4s var(--ease) both; }
+.gwarn-card { max-width: 30rem; width: 100%; background: var(--night-1, #0D0E11); border: 1px solid #A65A4E; padding: var(--s-6); }
+.gwarn-card h2 { margin: var(--s-2) 0 var(--s-4); }
+.gwarn-hit { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: var(--s-3) 0; margin: var(--s-3) 0; }
+.gwarn-hit .row { padding: 3px 0; }

@@ -1,0 +1,154 @@
+// ground.js: progress you can lose.
+// Every mission has GROUND: earned by acting, lost by compromising or by not acting. Losses weigh about 2-3x gains
+// (loss aversion: Kahneman & Tversky), and each loss comes with a warning you have to acknowledge.
+// Everything is recomputed from your data, so both devices agree, and the weights below can be refined over time.
+
+const GROUND = {
+  // gains
+  show:     { pts: 10,  why: 'Showed up' },                 // ongoing mission, per day shown up
+  output:   { pts: 10,  why: 'Strong output day' },         // finish mission: output 4-5 in the evening log
+  progress: { pts: 10,  why: 'Logged progress' },           // finish mission: moved the number that day
+  word:     { pts: 5,   why: 'Kept your word' },
+  ship:     { pts: 30,  why: 'Shipped' },
+  // losses
+  porn:     { pts: -30, why: 'Porn' },
+  broke:    { pts: -15, why: 'Broke your word' },
+  nolog:    { pts: -10, why: 'Day not logged' },
+  late:     { pts: -5,  why: 'Slept in' },
+  scroll:   { pts: -10, why: 'Doomscrolled past your limit' },
+  missShow: { pts: -15, why: 'Missed a show-up day' },      // per day short of your days-a-week
+  missShip: { pts: -40, why: 'Nothing shipped all week' },
+};
+const PTS_PER_DAY = 10;   // a mission's 100% = its length in days × this
+
+function groundStart() {
+  if (!state.settings.groundStart) { state.settings.groundStart = today(); Storage.save(state); }
+  return state.settings.groundStart;
+}
+const gTarget = p => isOngoing(p) ? (p.showTarget || 200) * PTS_PER_DAY : Math.max(1, daysBetween(p.start, p.lockUntil)) * PTS_PER_DAY;
+const gExpected = p => isOngoing(p)
+  ? Math.min(1, daysBetween(p.start, today()) / 7 * (p.perWeek || 5) / (p.showTarget || 200))
+  : Math.min(1, Math.max(0, daysBetween(p.start, today()) / Math.max(1, daysBetween(p.start, p.lockUntil))));
+
+// Events that hit every mission (your vices, your word, shipping, logging).
+function globalEvents(from) {
+  const t = today(), s = state.settings, out = [];
+  const ev = (date, k, extra = {}) => out.push({ date, k, pts: GROUND[k].pts, why: GROUND[k].why, ...extra });
+  for (let d = from; d <= t; d = addDays(d, 1)) {
+    const e = state.days[d];
+    if (d < t && !isLogged(e)) ev(d, 'nolog');
+    if (!e) continue;
+    if (e.porn === 1) ev(d, 'porn');
+    if (e.kept === 1) ev(d, 'word'); else if (e.kept === 0) ev(d, 'broke');
+    const late = wakeLateMin(e, s); if (late != null && late > CFG.sleep.sleptInAfterMin) ev(d, 'late');
+    if (e.scrollMin != null && s.scrollLimit && e.scrollMin > Number(s.scrollLimit)) ev(d, 'scroll');
+  }
+  for (const x of state.ships) if (x.shipped && x.shipped >= from) ev(x.shipped, 'ship', { note: x.what });
+  const shipFrom = s.shipStart && s.shipStart > from ? s.shipStart : from, done = shippedWeeks();
+  for (let wk = weekStart(shipFrom); addDays(wk, 7) <= t; wk = addDays(wk, 7)) if (wk >= weekStart(from) && !done.has(wk)) ev(addDays(wk, 6), 'missShip');
+  return out;
+}
+
+// Events for one mission only.
+function missionEvents(p, from) {
+  const t = today(), out = [];
+  const ev = (date, k, n = 1) => out.push({ date, k, pts: GROUND[k].pts * n, why: GROUND[k].why + (n > 1 ? ` ×${n}` : ''), pid: p.id });
+  if (isOngoing(p)) {
+    const sh = new Set(p.shows || []);
+    for (const d of sh) if (d >= from) ev(d, 'show');
+    for (let wk = weekStart(from); addDays(wk, 7) <= t; wk = addDays(wk, 7)) {
+      const a = wk < from ? from : wk, days = daysBetween(a, addDays(wk, 7));
+      const need = Math.ceil((p.perWeek || 5) * days / 7), got = [...sh].filter(d => d >= a && d < addDays(wk, 7)).length;
+      if (got < need) ev(addDays(wk, 6), 'missShow', need - got);
+    }
+  } else {
+    for (let d = from; d <= t; d = addDays(d, 1)) { const e = state.days[d]; if (e && e.output >= 4) ev(d, 'output'); }
+    const days = new Set(((p.measure && p.measure.entries) || []).map(x => x.date).filter(d => d >= from));
+    for (const d of days) ev(d, 'progress');
+  }
+  return out;
+}
+
+function ground(p) {
+  const g0s = groundStart(), from = p.start > g0s ? p.start : g0s, target = gTarget(p);
+  // What you'd already built before Ground existed counts as your starting point.
+  const start = from === p.start ? 0 : Math.round(isOngoing(p) ? (p.shows || []).filter(d => d < from).length * PTS_PER_DAY
+    : Math.min(1, daysBetween(p.start, from) / Math.max(1, daysBetween(p.start, p.lockUntil))) * target);
+  const events = [...globalEvents(from), ...missionEvents(p, from)].sort((a, b) => a.date.localeCompare(b.date) || b.pts - a.pts);
+  let pts = start;
+  for (const e of events) { const before = pts; pts = Math.max(0, Math.min(target, pts + e.pts)); e.real = pts - before; }
+  const t = today(), todayD = events.filter(e => e.date === t).reduce((a, e) => a + e.real, 0);
+  const week = events.filter(e => e.date >= addDays(t, -6)).reduce((a, e) => a + e.real, 0);
+  return { pts, target, pct: pts / target, expected: gExpected(p), todayD, week, events };
+}
+
+// ---------- Dashboard (Home) ----------
+function groundDash() {
+  const ms = missions();
+  if (!ms.length) return '';
+  const rows = ms.map(p => {
+    const g = ground(p), behind = g.pct < g.expected - 0.03, lastLoss = [...g.events].reverse().find(e => e.pts < 0);
+    return `<div class="grow ${behind ? 'behind' : ''}" data-act="bRoomGo" data-v="missions">
+      <div class="row small"><span><b>${esc(p.name)}</b> <span class="dim">${p.type === 'main' ? 'Main' : 'Side'}</span>${isOngoing(p) ? showBtn(p) : ''}</span>
+        <span><b>${Math.round(g.pct * 100)}%</b>${g.todayD ? ` <span class="${g.todayD > 0 ? 'up' : 'down'}">${g.todayD > 0 ? '▲' : '▼'}${Math.abs(g.todayD)}</span>` : ''}</span></div>
+      <div class="gbar"><i style="--w:${g.pct * 100}%"></i><s style="left:${g.expected * 100}%" title="Where you should be"></s></div>
+      <div class="dim small">${behind ? `<span class="down">Behind where you should be (${Math.round(g.expected * 100)}%)</span>` : `On or ahead of pace (${Math.round(g.expected * 100)}%)`}${lastLoss ? ` · last loss: ${esc(lastLoss.why.toLowerCase())}, ${relDay(lastLoss.date)}` : ''}</div>
+    </div>`;
+  }).join('');
+  return `<div class="eyebrow">Ground <span class="dim">· earned by acting, lost by slipping</span></div>${rows}`;
+}
+const relDay = d => { const n = daysBetween(d, today()); return n === 0 ? 'today' : n === 1 ? 'yesterday' : n + ' days ago'; };
+
+function groundLedger(p) {
+  const g = ground(p), ev = g.events.filter(e => e.real !== 0).slice(-14).reverse();
+  return `<div class="gbar"><i style="--w:${g.pct * 100}%"></i><s style="left:${g.expected * 100}%"></s></div>
+    <div class="row small"><span>Ground <b>${Math.round(g.pct * 100)}%</b> <span class="dim">· should be ${Math.round(g.expected * 100)}%</span></span>
+      <span class="${g.week >= 0 ? 'up' : 'down'}">${g.week >= 0 ? '+' : ''}${g.week} this week</span></div>
+    ${ev.length ? `<details class="woop"><summary>Ledger</summary><ul class="ledger">${ev.map(e => `<li><span class="${e.real > 0 ? 'up' : 'down'}">${e.real > 0 ? '+' : ''}${e.real}</span> ${esc(e.why)} <span class="dim">· ${relDay(e.date)}</span></li>`).join('')}</ul></details>` : ''}`;
+}
+
+// ---------- The warning: every loss has to be looked at ----------
+const lossKey = e => `${e.date}|${e.k}|${e.pid || 'all'}`;
+function unseenLosses() {
+  const acked = new Set(state.settings.groundAck || []), seen = new Map();
+  for (const p of missions()) {
+    const g = ground(p);
+    for (const e of g.events) if (e.pts < 0 && e.date >= addDays(today(), -14) && !acked.has(lossKey(e))) {
+      const k = lossKey(e), x = seen.get(k) || { ...e, hits: [] };
+      x.hits.push({ name: p.name, lost: -e.pts, pct: g.pct }); seen.set(k, x);
+    }
+  }
+  return [...seen.values()].sort((a, b) => a.date.localeCompare(b.date));
+}
+
+function groundWarn() {
+  const old = document.querySelector('.gwarn'), L = unseenLosses();
+  if (old && old.dataset.n === String(L.length)) return;             // already showing these
+  if (old) old.remove();
+  if (!L.length || document.activeElement && document.activeElement.matches('input, textarea')) return;
+  const per = new Map();
+  for (const e of L) for (const h of e.hits) { const x = per.get(h.name) || { lost: 0, pct: h.pct }; x.lost += h.lost; per.set(h.name, x); }
+  const totalDays = Math.round(Math.max(...[...per.values()].map(x => x.lost)) / PTS_PER_DAY);
+  const p = missions().find(m => per.has(m.name)), target = p ? gTarget(p) : 1;
+  const el = document.createElement('div');
+  el.className = 'gwarn'; el.dataset.n = String(L.length);
+  el.innerHTML = `<div class="gwarn-card" role="alertdialog" aria-label="You lost ground">
+    <div class="eyebrow down">Warning</div>
+    <h2>You lost ground.</h2>
+    <ul class="ledger">${L.map(e => `<li><span class="down">−${-e.pts}</span> ${esc(e.why)} <span class="dim">· ${relDay(e.date)}</span></li>`).join('')}</ul>
+    <div class="gwarn-hit">${[...per.entries()].map(([n, x]) => { const t = missions().find(m => m.name === n); const tg = t ? gTarget(t) : target;
+      return `<div class="row small"><span>${esc(n)}</span><span><span class="down">▼ ${Math.round(x.lost / tg * 100) || '<1'}%</span> → <b>${Math.round(x.pct * 100)}%</b></span></div>`; }).join('')}</div>
+    <p>That's <b>${totalDays} day${totalDays === 1 ? '' : 's'} of work</b> undone. The gap doesn't close by itself.</p>
+    <button class="btn primary" data-act="groundAck">I own it</button></div>`;
+  document.body.appendChild(el);
+  Sound.low();
+}
+
+Object.assign(ACTIONS, {
+  groundAck: () => {
+    const keep = (state.settings.groundAck || []).filter(k => k.slice(0, 10) >= addDays(today(), -30));
+    state.settings.groundAck = [...new Set([...keep, ...unseenLosses().map(lossKey)])];
+    save(); const el = document.querySelector('.gwarn'); if (el) el.remove();
+  },
+  bRoomGo: b => { go('become'); bOpen = b.dataset.v; render(false); },
+});

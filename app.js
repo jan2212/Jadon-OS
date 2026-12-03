@@ -36,6 +36,7 @@ function render(animate) {
   m.innerHTML = VIEWS[view]();
   [...m.children].forEach((c, i) => c.style.setProperty('--i', i));
   if (animate) { m.classList.remove('enter'); void m.offsetWidth; m.classList.add('enter'); countUp(); }
+  try { groundWarn(); } catch (e) { /* never block the screen */ }
 }
 
 function go(v) {
@@ -164,11 +165,8 @@ function viewHome() {
   </section>` : ''}
 
   <section class="mission">
-    <div class="eyebrow">Mission</div>
-    ${(() => { const lead = mainMission() || sideMissions()[0]; return lead ? missionBlock(lead) : `<p class="big">Nothing committed.</p><p class="muted">A man without a mission drifts. Pick one.</p>
-      <button class="btn primary" data-act="mNew" data-v="main">Commit one</button>`; })()}
-    ${sideMissions().filter(p => p !== (mainMission() || sideMissions()[0])).map(p => `<div class="mgoal" data-act="nav" data-v="become"><div class="row small"><span>${esc(p.name)}</span><span class="dim">${isOngoing(p) ? `${shows(p)}/${p.showTarget} days ${showBtn(p)}` : Math.round(goalP(p) * 100) + '%'}</span></div>
-      <div class="tail"><i style="--w:${goalP(p) * 100}%"></i></div></div>`).join('')}
+    ${missions().length ? groundDash() : `<div class="eyebrow">Mission</div><p class="big">Nothing committed.</p><p class="muted">A man without a mission drifts. Pick one.</p>
+      <button class="btn primary" data-act="mNew" data-v="main">Commit one</button>`}
   </section>
 
   ${verse ? `<section class="verse">
