@@ -201,3 +201,31 @@ main.enter > * { animation: settle .7s var(--ease) both !important; animation-de
 .boot-glow, .boot-cross { display: none; }
 .boot-name { font: 500 44px/1 var(--serif); letter-spacing: .02em; color: var(--ivory); }
 .boot-line i { background: var(--brass); }
+
+/* ---------- Phone: same aesthetic as desktop, adapted to a narrow screen ---------- */
+@media (max-width: 899px) {
+  /* Hero: the whole photo as a band (3:2, like the photos themselves), words beneath it on the dark page */
+  .hero { height: auto; min-height: 0; display: block; padding: calc(66.67vw + var(--s-5)) var(--gut) var(--s-6); }
+  .hero-bg { inset: auto; top: 0; left: 0; right: 0; height: 66.67vw; background-position: center 55%; animation: heroIn 1.6s var(--ease) both; }
+  .hero-shade { inset: auto; top: 0; left: 0; right: 0; height: 66.67vw;
+    background: linear-gradient(180deg, rgba(7,8,10,.5) 0%, rgba(7,8,10,0) 28%, rgba(7,8,10,0) 62%, var(--night-0) 100%) !important; }
+  .hero-top { position: absolute !important; top: var(--s-4); left: var(--gut); right: var(--gut); }
+  .hero-mid { margin: 0 0 var(--s-5); }
+  .headline { font-size: clamp(2.9rem, 13vw, 4.5rem); }
+  .hero-bottom { align-items: center; }
+
+  /* Labels read like the desktop's left column: label, then its detail beneath */
+  main > section:not(.hero):not(.marquee):not(.hud) > .eyebrow { flex-direction: column; align-items: flex-start; gap: var(--s-2); }
+  main > section, main > section:not(.hero):not(.marquee):not(.hud) { padding: var(--s-7) 0 !important; }
+
+  /* Top bar matches the desktop menu */
+  #top { padding-left: var(--gut); padding-right: var(--gut); }
+  #menuBtn i { background: var(--ivory-2); height: 1px; }
+  #nav { width: min(84vw, 300px); }
+}
+
+/* Home, focused: the goal sits quietly under the mission */
+.mgoal { margin-top: var(--s-6); padding-top: var(--s-5); border-top: 1px solid var(--line); cursor: pointer; }
+.mgoal .row { display: flex; justify-content: space-between; gap: var(--s-4); margin-bottom: var(--s-3); color: var(--ivory-2); }
+.lesson { cursor: pointer; }
+.lesson .apply { color: var(--ivory-2); }

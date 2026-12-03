@@ -34,7 +34,7 @@ The idea behind it: **the ideal man** is out ahead of you. **The current you** h
 
 | Screen | What it does |
 |---|---|
-| **Home** | The briefing: the headline over an image, scripture, a speak-life line, **today's order**, a "never miss twice" or "fresh start" line, a live **standard-today** ring, your top goal (its image sharpens as you progress), your systems, your mission, your **Todoist tasks** (tap the circle to complete one) and a rule. The big image comes from your Vision Board and changes once a week, not every time you open the app. **▶ Brief me** reads it aloud. **I'm struggling** opens Steady. |
+| **Home** | Built for focus. The image and headline, one row of numbers (day, today's score, week, focus area), **today's order** with your next action, your top 5 **Todoist tasks** (tap the circle to complete), your **mission** with your top goal under it, one scripture and one lesson. **▶ Brief me** reads it aloud, including the speak-life line and rule. Detailed numbers live on Stats. |
 | **Log** | The daily check-in. The ring at the top fills **live** as you keep standards, with a chime for each one. Finishing the day plays a completion sound. Logging a slip opens the **reset protocol**. |
 | **Vision** | Your **Vision Board**: the vision statement plus pictures of the life at **1 year, 3 years and 10 years** (max 3 each). It has rules so it stops changing: you can only edit or remove items in a **review window** (the first 7 days of January, April, July and October; the first 14 days after you start the board are open too). Each item's **target date is fixed** the moment you add it. Every 1-year item must be linked to a goal or project (its **bridge**). Below that is one **timeline** with every date that matters: vision targets, goal deadlines, project lock ends and the next review window, with a red **Today** marker. |
 | **Become** | **01 Ideal:** a link to your vision, and identity statements, each counting real "votes". **02 Now:** the gap, ideal vs your last 28 days for every standard, plus an overall "% aligned" score. **03 Bridge:** goals (max 3, set up with WOOP, deadline 30 days to 1 year; each shows the pace it needs per week, your real pace over the last 4 weeks, and the date you'll actually finish at that pace) and projects (1 main, 1 side, 90-day lock). Then the patterns you're breaking, and **Why this works**: the research behind every feature. |
@@ -226,7 +226,7 @@ The JSON backup includes your logs, projects, reviews and Feed text. It **does n
 
 Ask Claude in VS Code to make the change. Then:
 
-1. Open `sw.js` and bump the version: `jadon-os-v10` → `jadon-os-v11` (and so on). **If you skip this, the phone keeps the old version.**
+1. Open `sw.js` and bump the version: `jadon-os-v12` → `jadon-os-v13` (and so on). **If you skip this, the phone keeps the old version.**
 2. On GitHub: repo → **Add file → Upload files** → drag in the changed files → **Commit changes**.
 3. Wait 1–2 minutes. Close the app fully and reopen it, twice if needed.
 

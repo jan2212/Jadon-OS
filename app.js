@@ -141,20 +141,6 @@ function viewHome() {
       .map(([k, v]) => `<div><span>${k}</span><b>${esc(v)}</b></div>`).join('')}
   </section>
 
-  <section class="marquee" aria-hidden="true"><div class="mtrack">${[0, 1].map(() => `<span>${state.ideal.identities.map(x => `${esc(x.text)} <i>—</i> `).join('')}</span>`).join('')}</div></section>
-
-  ${verse ? `<section class="verse">
-    <p class="vtext">${esc(verse.text)}</p>
-    <div class="vref">${esc(verse.ref)}</div>
-  </section>` : ''}
-
-  ${life ? `<section class="life"><div class="eyebrow">Speak life</div><p>${esc(life.text)}</p></section>` : ''}
-
-  ${lesson ? `<section class="lesson" data-act="lesson" data-id="${lesson.book.id}">
-    <div class="eyebrow">Today's lesson <span class="dim">· ${esc(lesson.book.title)}</span></div>
-    <h3 class="lt">${esc(lesson.t)}</h3><p>${esc(lesson.x)}</p><p class="apply"><b>Apply today.</b> ${esc(lesson.a)}</p>
-  </section>` : ''}
-
   <section class="order">
     <div class="eyebrow">Today's order</div>
     <p>${esc(order)}</p>
@@ -162,45 +148,31 @@ function viewHome() {
     ${actions ? `<div class="actions">${actions}</div>` : ''}
   </section>
 
-  <section class="today-score" data-act="nav" data-v="stats">
-    ${scoreRing(todayS, 'md')}
-    <div><div class="eyebrow">Standard today</div>
-      <p>${todayS ? `${todayS.kept} of ${todayS.of} kept so far.` : 'Nothing logged yet today.'}</p>
-      <div class="minidots">${STANDARDS.map(st => { const v = st.test(e, state.settings); return `<i class="${v === true ? 'k' : v === false && st.daily !== false ? 'm' : ''}" title="${st.label}"></i>`; }).join('')}</div></div>
-  </section>
-
-  ${goal ? `<section class="goalstrip" data-act="nav" data-v="become">
-    ${gW ? revealImg(wallSrc(gW), goalP(goal), 'gimg') : ''}
-    <div class="eyebrow">Goal</div>
-    <div class="mname">${esc(goal.name)}</div>
-    <div class="tail ticks"><i style="--w:${goalP(goal) * 100}%"></i><s style="left:25%"></s><s style="left:50%"></s><s style="left:75%"></s></div>
-    <div class="row small"><b>${Math.round(goalP(goal) * 100)}%</b><span class="dim">${fmtNum(goal.current)} / ${fmtNum(goal.target)} ${esc(goal.unit)}</span></div>
+  ${tasks ? `<section class="tasks">
+    <div class="eyebrow">Tasks <span class="dim">· ${tasks.length} open</span></div>
+    ${tasks.length ? `<ul class="tlist">${tasks.slice(0, 5).map(x => `<li class="p${x.pri || 1}">
+      <button class="tick" data-act="tdClose" data-id="${esc(x.id)}" aria-label="Complete"></button>
+      <span class="tt">${esc(x.title)}</span>${x.due && x.due < t ? `<span class="late">overdue</span>` : ''}</li>`).join('')}</ul>
+      ${tasks.length > 5 ? `<p class="muted">+${tasks.length - 5} more in Todoist. Finish these first.</p>` : ''}` : '<p class="muted">Nothing due. Clear deck.</p>'}
   </section>` : ''}
-
-  <section class="systems">
-    <div class="eyebrow">Systems <span class="dim">· last 7 days · ${st.logged}/7 logged</span></div>
-    <div class="rings">${TILE_ORDER.map(([k, n]) => ring(n, st[k])).join('')}</div>
-  </section>
 
   <section class="mission">
-    <div class="eyebrow">Main mission</div>
+    <div class="eyebrow">Mission</div>
     ${main ? missionBlock(main) : `<p class="big">Nothing committed.</p><p class="muted">A man without a main project drifts. Pick one.</p>
       <button class="btn primary" data-act="nav" data-v="become">Commit one</button>`}
-    ${side ? `<div class="side"><span class="dim">Side</span> ${esc(side.name)} <span class="dim">· day ${daysBetween(side.start, t) + 1}</span></div>` : ''}
+    ${goal ? `<div class="mgoal" data-act="nav" data-v="become"><div class="row small"><span>${esc(goal.name)}</span><span class="dim">${Math.round(goalP(goal) * 100)}%</span></div>
+      <div class="tail"><i style="--w:${goalP(goal) * 100}%"></i></div></div>` : ''}
   </section>
 
-  ${tasks ? `<section class="tasks">
-    <div class="eyebrow">Todoist <span class="dim">· ${tasks.length} open · ${state.todoist.at ? new Date(state.todoist.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}</span>
-      <button class="link" data-act="tdRefresh">Refresh</button></div>
-    ${tasks.length ? `<ul class="tlist">${tasks.slice(0, 12).map(x => `<li class="p${x.pri || 1}">
-      <button class="tick" data-act="tdClose" data-id="${esc(x.id)}" aria-label="Complete"></button>
-      <span class="tt">${esc(x.title)}</span>${x.due ? `<span class="${x.due < t ? 'late' : 'dim'}">${x.due < t ? 'overdue' : x.due === t ? 'today' : esc(x.due)}</span>` : ''}</li>`).join('')}</ul>
-      ${tasks.length > 12 ? `<p class="muted">+${tasks.length - 12} more in Todoist.</p>` : ''}` : '<p class="muted">Nothing due. Clear deck.</p>'}
+  ${verse ? `<section class="verse">
+    <p class="vtext">${esc(verse.text)}</p>
+    <div class="vref">${esc(verse.ref)}</div>
   </section>` : ''}
 
-  ${rem ? `<section class="reminder"><div class="eyebrow">Rule</div><p>${esc(rem.text)}</p></section>` : ''}
-
-  <footer class="sign">${esc(focus ? `Focus this week: ${AREAS.find(a => a[0] === focus)[1]}` : 'All systems on track')}</footer>`;
+  ${lesson ? `<section class="lesson" data-act="lesson" data-id="${lesson.book.id}">
+    <div class="eyebrow">Lesson <span class="dim">· ${esc(lesson.book.title)}</span></div>
+    <h3 class="lt">${esc(lesson.t)}</h3><p class="apply">${esc(lesson.a)}</p>
+  </section>` : ''}`;
 }
 
 function ring(name, s) {
@@ -286,7 +258,7 @@ async function sayPremium(lines) {
     for (let i = 0; i < lines.length; i++) {
       const blob = await clips[i];
       if (!speaking) return;
-      voiceUI();
+      voiceUI(); if (i === 0) vMsg('Premium voice working.');
       const url = URL.createObjectURL(blob);
       player.src = url;
       await new Promise((res, rej) => { player.onended = res; player.onerror = () => rej(new Error('playback')); player.play().catch(rej); });
@@ -298,10 +270,12 @@ async function sayPremium(lines) {
   } catch (e) {
     if (!speaking) return;
     speaking = false;
+    vMsg('Premium voice failed: ' + e.message);
     toast('Premium voice failed. Using phone voice.', e.message);
     say(lines.slice(0));
   }
 }
+function vMsg(t) { const m = $('#vMsg'); if (m) m.textContent = t; }
 function stopVoice() {
   speaking = false;
   if ('speechSynthesis' in window) speechSynthesis.cancel();
@@ -609,6 +583,7 @@ function viewSettings() {
         ${s.elevenVoiceName ? `<p class="muted">Using ${esc(s.elevenVoiceName)}</p>` : ''}
         <div class="row"><button class="btn" data-act="vList">List my voices</button><button class="btn primary" data-act="voiceTest">Test premium voice</button></div>
         <div id="vList">${voiceList ? voiceList.map(v => `<button class="vopt ${s.elevenVoice === v.id ? 'on' : ''}" data-act="vPick" data-id="${esc(v.id)}" data-v="${esc(v.name)}"><b>${esc(v.name)}</b><span class="dim">${esc(v.desc)}</span></button>`).join('') : ''}</div>
+        <p class="muted" id="vMsg"></p>
         ${tog('voicePrep', 'Prepare the briefing in the background (instant start, uses credits daily)')}` : `
       <label>Voice<select data-s="voiceName">
         <option value="">Auto: deepest male voice found${boldVoice() && !s.voiceName ? ` (${esc(boldVoice().name)})` : ''}</option>
@@ -684,6 +659,7 @@ document.addEventListener('click', async ev => {
     case 'speak': speak(); break;
     case 'voiceTest': {
       if (speaking) { stopVoice(); break; }
+      vMsg(premiumOn() ? 'Asking ElevenLabs…' : state.settings.voiceMode === 'premium' ? 'Premium needs the Apps Script URL and secret in Settings → Connection.' : '');
       const line = [[`${state.settings.name || 'Jadon'}. Be strong and courageous. Today you do the hard thing first.`, 0]];
       if (premiumOn()) sayPremium(line); else say(line);
       break;
