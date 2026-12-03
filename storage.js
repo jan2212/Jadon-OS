@@ -18,7 +18,8 @@ const Storage = (() => {
         voiceMode: 'device',                // 'premium' = ElevenLabs via your Apps Script, 'device' = phone voice
         elevenVoice: '', elevenVoiceName: '', voicePrep: false,
         sheetUrl: '', sheetSecret: '', lastSync: '',
-        autoSync: true, syncRev: '', syncDirty: false,   // keep phone and computer in step (via your Apps Script)
+        autoSync: true, syncRev: '', syncDirty: false,
+        shipStart: '',   // accountability (partner.js)   // keep phone and computer in step (via your Apps Script)
       },
       days: {}, projects: [], weekly: [],
       feed: defaultFeed(),
@@ -29,6 +30,8 @@ const Storage = (() => {
       unlocked: {},                         // achievement id → date earned
       regulate: [],                         // Steady check-ins (before/after)
       library: { off: [], books: {} },      // reading status + Adler notes per book; books out of rotation
+      daily: null,                          // today's theme, picked once: { date, seed, tags }
+      ships: [],                            // Ship: weekly "put it in front of someone" + the feedback
     };
   }
 
@@ -65,7 +68,7 @@ const Storage = (() => {
     return { settings, days: o.days || {}, projects: o.projects || [], weekly: o.weekly || [], feed, todoist: o.todoist || null,
       vision: o.vision,
       ideal: { ...d.ideal, ...(o.ideal || {}) }, goals: o.goals || [], unlocked: o.unlocked || {}, regulate: o.regulate || [],
-      library: { off: [], books: {}, ...(o.library || {}) } };
+      library: { off: [], books: {}, ...(o.library || {}) }, daily: o.daily || null, ships: o.ships || [] };
   }
 
   function load() {
@@ -142,6 +145,7 @@ const Storage = (() => {
     m.ideal.patterns = union(remote.ideal.patterns, local.ideal.patterns);
     m.feed.items = union(remote.feed.items, local.feed.items);
     m.feed.myImages = union(remote.feed.myImages, local.feed.myImages);
+    m.ships = union(remote.ships, local.ships);
     m.unlocked = { ...local.unlocked, ...remote.unlocked };
     m.library.books = { ...local.library.books, ...remote.library.books };
     return m;

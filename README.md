@@ -46,8 +46,14 @@ The idea behind it: **the ideal man** is out ahead of you. **The current you** h
 
 ### Vision, missions, standards: how they fit
 - **Vision** (Vision page) is *where* you're going: pictures at 1, 3 and 10 years. Not measured, and it only changes in a review window.
-- **Missions** (Become → IV) are *the vehicle*: a locked commitment of 30 days to 1 year, with a why, what will exist in 7 days, an if-then plan, an optional number to hit (it shows the pace needed and your real pace), and the vision picture it serves. **One main and up to two side missions.** Missions replace the old separate goals and projects; your old ones were carried over automatically.
+- **Missions** (Become → IV) are *the vehicle*: a locked commitment of 30 days to 1 year, with a why, what will exist in 7 days, an if-then plan, an optional number to hit (it shows the pace needed and your real pace), and the vision picture it serves. **Up to one main and two side missions.** Missions replace the old separate goals and projects; your old ones were carried over automatically.
 - **Standards and identities** are *the daily votes* that move the mission.
+- Missions come in two kinds. A **finish line** is done by a date. An **ongoing** mission (your body, a business) is never "done": you set how many days to show up (e.g. 200) and how many a week, and tap **I showed up today**. Any mission can be main or side; use **Make main / Make side** and **Edit** on its card.
+
+### Accountability: the app as your partner
+- **Ship** (Home, and Become → V): every week, commit to putting one real thing in front of real people. Say what it is and who will see it, mark it shipped, then write what they said and what stung. The streak counts weeks shipped.
+- **Your word** (Home): one promise each morning, judged each evening as kept or broken. Breaking it needs a real sentence about what happened. Home's **Word** figure is your kept rate over 30 days.
+- **Partner** (top of Home): the one thing that most needs saying today. For example: nothing shipped last week, feedback not written down, days without showing up for a mission, a broken word, or a mission behind pace.
 
 ### Gamification that isn't fake
 - **Standards** are the daily bar: up on time, Bible, trained, protein, porn-free, scrolling under the limit, read, spoke up, delivered (output 4+). Your **day score** is simply standards kept ÷ standards logged. Rest days don't count against you for gym.
@@ -285,6 +291,7 @@ Your data isn't affected by code updates.
 | `steady.js` | Emotional regulation: naming, breathing, urge surfing, reframing |
 | `library.js` | The 28 books distilled (principles, quotes, lenses) and The Code |
 | `libview.js` | The Library screen: The Code, book pages, reading notes |
+| `partner.js` | Accountability: Ship, your word, the Partner call-out |
 | `analysis.js` | Status rules, today's order, insights, thresholds (`CFG`) |
 | `fields.js` | Daily check-in fields (single source of truth) |
 | `storage.js` | Saving on the phone, backups, Sheet sync, Todoist/Notion/voice calls, your images and voice clips |

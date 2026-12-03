@@ -1,5 +1,5 @@
 // become.js: who you're becoming, as a gallery. Six rooms on one level:
-//   I Ideal · II Identity · III The gap · IV Missions · V Breaking · VI Why it works
+//   I Ideal · II Identity · III The gap · IV Missions · V Ship · VI Breaking · VII Why it works
 // Tap a room to open it; ← Become brings you back.
 //
 // How the pieces fit (one concept each, no overlap):
@@ -37,7 +37,7 @@ function defaultIdeal() {
 
 const findWall = id => wallPool(state.feed, true).find(w => w.id === id);
 const fmtNum = n => (Math.round(Number(n) * 100) / 100).toLocaleString();
-const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI'];
+const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
 
 // ---------- Missions: helpers ----------
 const missions = (st = 'active') => state.projects.filter(p => p.status === st);
@@ -100,6 +100,8 @@ function viewBecome() {
       return { t: 'Missions', big: lead ? (isOngoing(lead) ? String(shows(lead)) : `Day ${daysBetween(lead.start, today()) + 1}`) : '—',
         unit: lead ? (isOngoing(lead) ? `of ${lead.showTarget} days shown up` : `of ${daysBetween(lead.start, lead.lockUntil)}`) : '',
         line: lead ? lead.name + (n > 1 ? ` · +${n - 1} more` : '') : 'Nothing committed. Commit one.', bar: lead ? goalP(lead) : null }; })(),
+    ship: (() => { const x = shipOf(weekStart(today())), st = shipStreak();
+      return { t: 'Ship', big: String(st), unit: 'week streak', line: x ? (x.shipped ? '✓ ' : 'This week: ') + x.what + ' → ' + x.who : 'Nothing in front of anyone this week.', cls: x && x.shipped ? 'up' : 'down' }; })(),
     patterns: { t: 'Breaking', big: `${improving}/${pat.length || I.patterns.length}`, unit: 'improving', line: I.patterns.map(x => x.text).slice(0, 3).join(' · ') },
     why: { t: 'Why it works', big: PRINCIPLES.length, unit: 'principles', line: 'The research behind every feature.' },
   };
@@ -166,8 +168,10 @@ const ROOMS = {
     ${closed.length ? `<details class="closed"><summary>History · ${closed.length}</summary>${closed.map(p => `<div class="row"><span>${esc(p.name)} <span class="dim">· ${fmtDate(p.start)} → ${fmtDate(p.end)}</span></span><span class="tag ${p.status}">${p.status === 'done' ? 'Done' : p.early ? 'Stopped early' : 'Stopped'}</span></div>${p.reason ? `<p class="muted small">${esc(p.reason)}</p>` : ''}`).join('')}</details>` : ''}
   </section>`; } },
 
+  ship: { view: () => shipRoom() },
+
   patterns: { view: D => `<section>
-    <div class="eyebrow">V · Breaking</div>
+    <div class="eyebrow">VI · Breaking</div>
     ${state.ideal.patterns.map(x => {
       const now = x.std ? stdRate(x.std, D.k28) : null, prev = x.std ? stdRate(x.std, D.p28) : null;
       const better = now && prev ? now.pct - prev.pct : null;
@@ -179,7 +183,7 @@ const ROOMS = {
   </section>` },
 
   why: { view: () => `<section>
-    <div class="eyebrow">VI · Why it works</div>
+    <div class="eyebrow">VII · Why it works</div>
     ${PRINCIPLES.map(p => `<details class="principle"><summary>${p.title}</summary><p>${esc(p.idea)}</p><p class="muted"><b>In Jadon OS:</b> ${esc(p.use)}</p><p class="dim small">${esc(p.src)}</p></details>`).join('')}
   </section>` },
 };

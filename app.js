@@ -77,6 +77,8 @@ function viewHome() {
   // One theme per day: picked once, saved (and synced), so it doesn't drift as you log or switch devices. ↻ re-picks.
   if (!state.daily || state.daily.date !== t) { state.daily = { date: t, seed: t, tags: focus ? AREA_TAGS[focus] : [] }; save(); }
   const { seed, tags } = state.daily;
+  if (!state.settings.shipStart) { state.settings.shipStart = t; save(); }
+  const call = partnerCall();
   const head = pickContent(state.feed, 'headline', seed, tags);
   const verse = pickContent(state.feed, 'verse', seed, tags);
   const life = pickContent(state.feed, 'life', seed, tags);
@@ -136,16 +138,21 @@ function viewHome() {
 
   <section class="hud">
     ${[['Day', String(Object.keys(state.days).length).padStart(3, '0')], ['Today', todayS ? `${String(todayS.kept).padStart(2, '0')}/${String(todayS.of).padStart(2, '0')}` : '--/--'],
-       ['Week', String(Math.ceil((daysBetween(t.slice(0, 4) + '-01-01', t) + 1) / 7)).padStart(2, '0')], ['Focus', focus ? AREAS.find(a => a[0] === focus)[1] : 'On track']]
+       ['Word', (r => r ? Math.round(r.kept / r.of * 100) + '%' : '--')(wordRate())], ['Focus', focus ? AREAS.find(a => a[0] === focus)[1] : 'On track']]
       .map(([k, v]) => `<div><span>${k}</span><b>${esc(v)}</b></div>`).join('')}
   </section>
 
   <section class="order">
+    ${call ? `<div class="partner"><div class="eyebrow">Partner</div><p>${esc(call)}</p></div>` : ''}
     <div class="eyebrow">Today's order</div>
     <p>${esc(order)}</p>
     ${mindset ? `<p class="mindset">${esc(mindset)}</p>` : ''}
     ${actions ? `<div class="actions">${actions}</div>` : ''}
   </section>
+
+  <section class="word">${wordBlock()}</section>
+
+  <section class="ship">${shipBlock()}</section>
 
   ${tasks ? `<section class="tasks">
     <div class="eyebrow">Tasks <span class="dim">· ${tasks.length} open</span></div>
@@ -419,7 +426,7 @@ function viewReview() {
 
     <div id="weekly"><h2 class="section">Weekly review <span class="dim">· week of ${fmtDate(wk)}</span></h2>
     <div class="card">
-      <label>What shipped?<textarea id="wr-shipped" rows="2">${esc(w.shipped)}</textarea></label>
+      <label>What shipped?<textarea id="wr-shipped" rows="2">${esc(w.shipped || (s => s && s.shipped ? `${s.what} → ${s.who}${s.said ? '. They said: ' + s.said : ''}` : '')(shipOf(wk)))}</textarea></label>
       <label>Who did you speak to?<textarea id="wr-spoke" rows="2">${esc(w.spoke)}</textarea></label>
       <label>Where did fear of man show up?<textarea id="wr-fear" rows="2">${esc(w.fear)}</textarea></label>
       <label>The one thing for next week<textarea id="wr-one" rows="2">${esc(w.one)}</textarea></label>
