@@ -1,0 +1,128 @@
+// storage.js: load/save on the phone, export/import, Google Sheet sync, Notion, your images.
+// All data lives in this browser on this phone. Nothing is sent anywhere unless you
+// connect your own Apps Script (Settings → Connection).
+
+const Storage = (() => {
+  const KEY = 'jadonos.v1';
+
+  function defaults() {
+    return {
+      settings: {
+        name: 'Jadon',
+        wakeTarget: '05:00', bedTarget: '22:00',
+        proteinTarget: 150, scrollLimit: 20, readTarget: 20, lockDays: 90,
+        mono: true,                         // show images in black and white
+        sound: true,                        // sounds + vibration on wins
+        voiceName: '', voicePitch: 0.6, voiceRate: 0.88,   // Brief me voice: '' = auto-pick deepest
+        notionOn: false,                    // show Notion tasks on Home
+        sheetUrl: '', sheetSecret: '', lastSync: '',
+      },
+      days: {}, projects: [], weekly: [],
+      feed: defaultFeed(),
+      notion: null,                         // { tasks: [], at: ISO } cached from last fetch
+      ideal: defaultIdeal(),                // vision, identities, patterns (become.js)
+      goals: [],                            // WOOP goals
+      unlocked: {},                         // achievement id → date earned
+      regulate: [],                         // Steady check-ins (before/after)
+      library: { off: [], books: {} },      // reading status + Adler notes per book; books out of rotation
+    };
+  }
+
+  function normalize(o) {
+    const d = defaults();
+    o = o || {};
+    const settings = { ...d.settings, ...(o.settings || {}) };
+    let feed = o.feed ? { ...d.feed, ...o.feed } : d.feed;
+    // v1 → v2: carry over any custom truths you had written into the Feed as verses.
+    if (!o.feed && Array.isArray(settings.truths)) {
+      const known = new Set(feed.items.map(x => x.text));
+      settings.truths.map(parseTruth).filter(t => t.text && !known.has(t.text)).forEach((t, i) =>
+        feed.items.unshift({ id: 'm' + Date.now().toString(36) + i, kind: 'verse', text: t.text, ref: t.ref, tags: [], on: true, star: true, src: 'me' }));
+    }
+    delete settings.truths;
+    return { settings, days: o.days || {}, projects: o.projects || [], weekly: o.weekly || [], feed, notion: o.notion || null,
+      ideal: { ...d.ideal, ...(o.ideal || {}) }, goals: o.goals || [], unlocked: o.unlocked || {}, regulate: o.regulate || [],
+      library: { off: [], books: {}, ...(o.library || {}) } };
+  }
+
+  function load() {
+    try { const raw = localStorage.getItem(KEY); return raw ? normalize(JSON.parse(raw)) : defaults(); }
+    catch (e) { return defaults(); }
+  }
+  function save(state) { localStorage.setItem(KEY, JSON.stringify(state)); }
+  function persist() { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); }
+
+  function dayRows(state) {
+    return Object.keys(state.days).sort().map(k => {
+      const e = state.days[k], row = { date: k };
+      for (const f of FIELDS) { const v = e[f.key]; row[f.key] = Array.isArray(v) ? v.join('|') : (v ?? ''); }
+      const d = derived(e, state.settings);
+      for (const c of DERIVED) row[c] = d[c] == null ? '' : (typeof d[c] === 'boolean' ? (d[c] ? 1 : 0) : d[c]);
+      row.updated = e.updated || '';
+      return row;
+    });
+  }
+
+  function csv(state) {
+    const cols = ['date', ...FIELDS.map(f => f.key), ...DERIVED, 'updated'];
+    const q = v => { const s = String(v ?? ''); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+    return [cols.join(','), ...dayRows(state).map(r => cols.map(c => q(r[c])).join(','))].join('\n');
+  }
+
+  function download(name, text, type) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type }));
+    a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+
+  // Talk to your Apps Script. text/plain avoids the CORS preflight Apps Script can't answer.
+  async function call(state, payload) {
+    const s = state.settings;
+    if (!s.sheetUrl || !s.sheetSecret) throw new Error('Add the Apps Script URL and secret in Settings first.');
+    const res = await fetch(s.sheetUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ secret: s.sheetSecret, ...payload }) });
+    const j = await res.json();
+    if (!j.ok) throw new Error(j.error || 'Request failed');
+    return j;
+  }
+  const sync = async state => (await call(state, { days: dayRows(state), projects: state.projects, weekly: state.weekly,
+    goals: state.goals.map(({ entries, ...g }) => ({ ...g, entries: entries.length })), regulate: state.regulate })).at;
+  const notion = state => call(state, { action: 'notion' });
+
+  return { load, save, normalize, persist, csv, download, sync, notion };
+})();
+
+// Your own images, stored on the phone in IndexedDB (they're too big for normal storage).
+const ImageStore = (() => {
+  let dbp;
+  const db = () => dbp || (dbp = new Promise((res, rej) => {
+    const r = indexedDB.open('jadonos-images', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('img');
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  }));
+  async function run(mode, fn) {
+    const d = await db();
+    return new Promise((res, rej) => {
+      const t = d.transaction('img', mode), req = fn(t.objectStore('img'));
+      t.oncomplete = () => res(req && req.result);
+      t.onerror = () => rej(t.error);
+    });
+  }
+  // Shrink big photos so they load fast and don't fill the phone.
+  async function shrink(file, max = 1440) {
+    const bmp = await createImageBitmap(file);
+    const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    return new Promise(r => c.toBlob(r, 'image/jpeg', 0.85));
+  }
+  return {
+    put: (id, blob) => run('readwrite', s => s.put(blob, id)),
+    get: id => run('readonly', s => s.get(id)),
+    del: id => run('readwrite', s => s.delete(id)),
+    shrink,
+  };
+})();

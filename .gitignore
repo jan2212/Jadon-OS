@@ -1,0 +1,6 @@
+# Personal data must never reach GitHub.
+*.json
+!manifest.json
+*.csv
+data/
+.env
