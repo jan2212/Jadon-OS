@@ -585,7 +585,7 @@ async function pullSync(manual) {
   try {
     const j = await Storage.pull(state);
     if (!j.data) { syncBusy = false; return pushSync(); }                 // first device: start the shared copy
-    if (j.rev === state.settings.syncRev) { if (state.settings.syncDirty) { syncBusy = false; return pushSync(); } syncMsg('Up to date · ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })); return; }
+    if (j.rev === state.settings.syncRev) { if (state.settings.syncDirty) { syncBusy = false; return pushSync(); } syncMsg('Up to date · ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })); syncImages(); return; }
     const remote = Storage.normalize(JSON.parse(j.data));
     const dirty = state.settings.syncDirty || !state.settings.syncRev;   // first sync on this device: always merge, never replace
     state = dirty ? Storage.merge(state, remote) : Storage.keepLocal(state, remote);
@@ -593,6 +593,7 @@ async function pullSync(manual) {
     save(true);
     syncMsg('Updated from your other device · ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
     if (!bEdit && !vDraft && !draft) render(false);
+    syncImages();
     if (dirty) { syncBusy = false; return pushSync(); }
   } catch (e) { syncMsg('Sync failed: ' + e.message); if (manual) alert('Sync failed: ' + e.message); }
   finally { syncBusy = false; }
@@ -604,11 +605,34 @@ async function pushSync() {
     const j = await Storage.push(state);
     state.settings.syncRev = j.rev; state.settings.syncDirty = false; Storage.save(state);
     syncMsg('Synced · ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+    syncImages();
   } catch (e) {
     syncBusy = false;
     if (e.message === 'stale') return pullSync();                         // the other device saved first: merge, then send
     syncMsg('Sync failed: ' + e.message);
   } finally { syncBusy = false; }
+}
+
+// Photos: send ones this device has that the Drive folder doesn't, fetch ones it's missing.
+const toB64 = blob => new Promise(r => { const f = new FileReader(); f.onload = () => r(String(f.result).split(',')[1]); f.readAsDataURL(blob); });
+const fromB64 = b => new Blob([Uint8Array.from(atob(b), c => c.charCodeAt(0))], { type: 'image/jpeg' });
+let imgBusy = false;
+async function syncImages() {
+  if (!syncOn() || imgBusy) return;
+  imgBusy = true; let got = false;
+  try {
+    const up = new Set(state.settings.imgUp || []);
+    for (const m of state.feed.myImages) {
+      const blob = await ImageStore.get(m.id);
+      if (blob && !up.has(m.id)) { await Storage.imgPut(state, m.id, await toB64(blob)); up.add(m.id); state.settings.imgUp = [...up]; Storage.save(state); }
+      else if (!blob) {
+        const j = await Storage.imgGet(state, m.id);
+        if (j.data) { const b = fromB64(j.data); await ImageStore.put(m.id, b); imgURL.set(m.id, URL.createObjectURL(b)); up.add(m.id); state.settings.imgUp = [...up]; Storage.save(state); got = true; }
+      }
+    }
+  } catch (e) { syncMsg('Photo sync failed: ' + e.message); }
+  finally { imgBusy = false; }
+  if (got && !bEdit && !vDraft && !draft) render(false);
 }
 
 // =============== TODOIST ===============
@@ -712,7 +736,9 @@ document.addEventListener('click', async ev => {
     case 'wDel':
       if (!confirm('Delete this image from the phone?')) return;
       state.feed.myImages = state.feed.myImages.filter(x => x.id !== id);
-      await ImageStore.del(id); imgURL.delete(id); save(); render(false); break;
+      await ImageStore.del(id); imgURL.delete(id); save(); render(false);
+      if (syncOn()) Storage.imgDel(state, id).catch(() => {});
+      break;
     case 'notionFeed': {
       let j;
       try { j = await Storage.notion(state); } catch (e) { return alert('Notion failed: ' + e.message); }

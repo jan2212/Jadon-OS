@@ -118,7 +118,7 @@ const Storage = (() => {
 
   // ---------- Device sync (phone ⇄ computer) ----------
   // Settings that belong to one device only: never sent, never overwritten.
-  const LOCAL = ['sheetUrl', 'sheetSecret', 'lastSync', 'syncRev', 'syncDirty', 'autoSync', 'voiceName', 'voicePitch', 'voiceRate', 'voicePrep'];
+  const LOCAL = ['sheetUrl', 'sheetSecret', 'lastSync', 'syncRev', 'syncDirty', 'autoSync', 'voiceName', 'voicePitch', 'voiceRate', 'voicePrep', 'imgUp'];
   const shareable = state => {
     const settings = { ...state.settings }; LOCAL.forEach(k => delete settings[k]);
     const { todoist, ...rest } = state;
@@ -149,7 +149,10 @@ const Storage = (() => {
   const pull = state => call(state, { action: 'pull' });
   const push = state => call(state, { action: 'push', base: state.settings.syncRev || '', data: shareable(state) });
 
-  return { load, save, normalize, persist, csv, download, sync, notion, todoist, tts, voices, call, pull, push, merge, keepLocal };
+  const imgPut = (state, id, data) => call(state, { action: 'imgPut', id, data });
+  const imgGet = (state, id) => call(state, { action: 'imgGet', id });
+  const imgDel = (state, id) => call(state, { action: 'imgDel', id });
+  return { load, save, normalize, persist, csv, download, sync, notion, todoist, tts, voices, call, pull, push, merge, keepLocal, imgPut, imgGet, imgDel };
 })();
 
 // Your own images, stored on the phone in IndexedDB (they're too big for normal storage).

@@ -26,6 +26,9 @@ function doPost(e) {
     if (body.action === 'voices') return out(voices());
     if (body.action === 'pull') return out(pullState());
     if (body.action === 'push') return out(pushState(body));
+    if (body.action === 'imgPut') return out(imgPut(body));
+    if (body.action === 'imgGet') return out(imgGet(body));
+    if (body.action === 'imgDel') return out(imgDel(body));
   } catch (err) { return out({ ok:false, error: String(err.message || err) }); }
 
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -193,3 +196,21 @@ function pushState(body) {
     return { ok: true, rev };
   } finally { lock.releaseLock(); }
 }
+
+// ================= Photo sync =================
+// Your own pictures go to a Drive folder "Jadon OS images" so every device can fetch them.
+function imgFolder() {
+  const it = DriveApp.getFoldersByName('Jadon OS images');
+  return it.hasNext() ? it.next() : DriveApp.createFolder('Jadon OS images');
+}
+const imgName = id => String(id).replace(/[^A-Za-z0-9_-]/g, '_') + '.jpg';
+function imgFile(id) { const it = imgFolder().getFilesByName(imgName(id)); return it.hasNext() ? it.next() : null; }
+function imgPut(body) {
+  if (!imgFile(body.id)) imgFolder().createFile(Utilities.newBlob(Utilities.base64Decode(body.data), 'image/jpeg', imgName(body.id)));
+  return { ok: true };
+}
+function imgGet(body) {
+  const f = imgFile(body.id);
+  return { ok: true, data: f ? Utilities.base64Encode(f.getBlob().getBytes()) : null };
+}
+function imgDel(body) { const f = imgFile(body.id); if (f) f.setTrashed(true); return { ok: true }; }
