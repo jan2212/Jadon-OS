@@ -128,19 +128,34 @@ function groundWarn() {
   if (!L.length || document.activeElement && document.activeElement.matches('input, textarea')) return;
   const per = new Map();
   for (const e of L) for (const h of e.hits) { const x = per.get(h.name) || { lost: 0, pct: h.pct }; x.lost += h.lost; per.set(h.name, x); }
-  const totalDays = Math.round(Math.max(...[...per.values()].map(x => x.lost)) / PTS_PER_DAY);
-  const p = missions().find(m => per.has(m.name)), target = p ? gTarget(p) : 1;
+  const worst = Math.max(...[...per.values()].map(x => x.lost)), days = Math.max(1, Math.round(worst / PTS_PER_DAY));
+  const when = d => { const n = daysBetween(d, today()); return n === 0 ? 'Today' : parseKey(d).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric' }); };
+  const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
+  const dayWord = WORDS[days] || String(days);
+  const cost = [...per.entries()].map(([n, x]) => {
+    const m = missions().find(q => q.name === n), tg = m ? gTarget(m) : 1, before = Math.min(1, x.pct + x.lost / tg);
+    return `<li><div class="gw-name">${esc(n)}</div>
+      <div class="gw-bar"><i class="was" style="--w:${before * 100}%"></i><i style="--w:${x.pct * 100}%"></i></div>
+      <div class="gw-pct">${Math.round(before * 100)}<span>→</span><b>${Math.round(x.pct * 100)}%</b></div></li>`;
+  }).join('');
   const el = document.createElement('div');
   el.className = 'gwarn'; el.dataset.n = String(L.length);
-  el.innerHTML = `<div class="gwarn-card" role="alertdialog" aria-label="You lost ground">
-    <div class="eyebrow down">Warning</div>
-    <h2>You lost ground.</h2>
-    <ul class="ledger">${L.map(e => `<li><span class="down">−${-e.pts}</span> ${esc(e.why)} <span class="dim">· ${relDay(e.date)}</span></li>`).join('')}</ul>
-    <div class="gwarn-hit">${[...per.entries()].map(([n, x]) => { const t = missions().find(m => m.name === n); const tg = t ? gTarget(t) : target;
-      return `<div class="row small"><span>${esc(n)}</span><span><span class="down">▼ ${Math.round(x.lost / tg * 100) || '<1'}%</span> → <b>${Math.round(x.pct * 100)}%</b></span></div>`; }).join('')}</div>
-    <p>That's <b>${totalDays} day${totalDays === 1 ? '' : 's'} of work</b> undone. The gap doesn't close by itself.</p>
-    <button class="btn primary" data-act="groundAck">I own it</button></div>`;
+  el.setAttribute('role', 'alertdialog'); el.setAttribute('aria-label', 'You lost ground');
+  el.innerHTML = `<div class="gw">
+    <header class="gw-top"><span>Ground lost</span><span>${dayStamp(today())}</span></header>
+    <div class="gw-lead">
+      <h2 class="gw-head">You gave back <span class="tone">${dayWord} day${days === 1 ? '' : 's'} of work.</span></h2>
+      <div class="gw-stat"><b>−${worst}</b><span>Ground</span></div>
+    </div>
+    <div class="gw-body">
+      <section><div class="eyebrow">What happened</div>
+        <ol class="gw-list">${L.map(e => `<li><span>${when(e.date)}</span><b>${esc(e.why)}</b><em>−${-e.pts}</em></li>`).join('')}</ol></section>
+      <section><div class="eyebrow">What it cost</div><ol class="gw-cost">${cost}</ol></section>
+    </div>
+    <footer class="gw-foot"><p>The gap doesn't close by itself.</p><button class="btn primary" data-act="groundAck">I own it</button></footer>
+  </div>`;
   document.body.appendChild(el);
+  document.body.classList.add('gw-open');
   Sound.low();
 }
 
@@ -148,7 +163,7 @@ Object.assign(ACTIONS, {
   groundAck: () => {
     const keep = (state.settings.groundAck || []).filter(k => k.slice(0, 10) >= addDays(today(), -30));
     state.settings.groundAck = [...new Set([...keep, ...unseenLosses().map(lossKey)])];
-    save(); const el = document.querySelector('.gwarn'); if (el) el.remove();
+    save(); const el = document.querySelector('.gwarn'); if (el) el.remove(); document.body.classList.remove('gw-open');
   },
   bRoomGo: b => { go('become'); bOpen = b.dataset.v; render(false); },
 });
