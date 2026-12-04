@@ -10,6 +10,8 @@ const GROUND = {
   progress: { pts: 10,  why: 'Logged progress' },           // finish mission: moved the number that day
   word:     { pts: 5,   why: 'Kept your word' },
   ship:     { pts: 30,  why: 'Shipped' },
+  declare:  { pts: 5,   why: 'Declared the truth' },        // stronghold: morning practice done
+  moved:    { pts: 5,   why: 'Acted before ready' },        // stronghold: caught it and moved
   // losses
   porn:     { pts: -30, why: 'Porn' },
   broke:    { pts: -15, why: 'Broke your word' },
@@ -40,6 +42,8 @@ function globalEvents(from) {
     if (!e) continue;
     if (e.porn === 1) ev(d, 'porn');
     if (e.kept === 1) ev(d, 'word'); else if (e.kept === 0) ev(d, 'broke');
+    if (shAmDone(e)) ev(d, 'declare');
+    if ((e.shInt || []).some(x => x.moved === 1)) ev(d, 'moved');
     const late = wakeLateMin(e, s); if (late != null && late > CFG.sleep.sleptInAfterMin) ev(d, 'late');
     if (e.scrollMin != null && s.scrollLimit && e.scrollMin > Number(s.scrollLimit)) ev(d, 'scroll');
   }

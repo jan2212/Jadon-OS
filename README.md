@@ -28,13 +28,14 @@ You do not need to know how to code. Follow the steps in order. Each step says w
 
 ## 1. The screens
 
-The menu sits on the left: **Home · Log · Vision · Become · Stats · Steady · Library**, with **Settings** at the bottom. On a computer it's always visible. On the phone, tap **☰** (top left) to slide it out, and tap outside it to close.
+The menu sits on the left: **Home · Stronghold · Log · Vision · Become · Stats · Steady · Library**, with **Settings** at the bottom. On a computer it's always visible. On the phone, tap **☰** (top left) to slide it out, and tap outside it to close.
 
 The idea behind it: **the ideal man** is out ahead of you. **The current you** has real flaws, habits and moods. Jadon OS measures the gap between the two every day and gives you the tools to close it.
 
 | Screen | What it does |
 |---|---|
 | **Home** | Built for focus. The image and headline, one row of numbers (day, today's score, week, focus area), **today's order** with your next action, your top 5 **Todoist tasks** (tap the circle to complete), your **main mission** with any side missions under it, one scripture and one lesson. **▶ Brief me** reads it aloud, including the speak-life line and rule. Detailed numbers live on Stats. |
+| **Stronghold** | Breaking the stronghold of perfection (2 Corinthians 10:5). **Today**: the morning practice before the phone (declare it out loud, one truth read three times, one imperfect action that becomes your word for the day, pray), **That's the stronghold** (the interrupt: name what it's doing, see the truth that answers it, move within a 10-minute clock), the evening review and the Sunday check. **Truths**: twelve lies answered by Scripture, the declaration, the root, what "perfect" means, voices from the church. **The cycle**: the six links of the chain and which ones you broke this week, your own map, and a week-by-week record. **Document**: your own written stronghold document. It's saved in your data (this device and your Sheet) and is never part of the app's code. Home shows it near the top every day. |
 | **Log** | The daily check-in. The ring at the top fills **live** as you keep standards, with a chime for each one. Finishing the day plays a completion sound. Logging a slip opens the **reset protocol**. |
 | **Vision** | Your **Vision Board**: the vision statement plus pictures of the life at **1 year, 3 years and 10 years** (max 3 each). It has rules so it stops changing: you can only edit or remove items in a **review window** (the first 7 days of January, April, July and October; the first 14 days after you start the board are open too). Each item's **target date is fixed** the moment you add it. Every 1-year item needs a **mission** serving it. Below that is one **timeline** with every date that matters: vision targets, mission finish dates and the next review window, with a **Today** marker. |
 | **Become** | A gallery of six rooms on one level, so nothing is buried: **I Ideal** (your vision and pictures), **II Identity** (statements that count real votes), **III The gap** (ideal vs your last 28 days, "% aligned"), **IV Missions**, **V Breaking** (patterns you're ending) and **VI Why it works** (the research). Each tile shows its headline number; tap to open, **← Become** to go back. |
@@ -53,7 +54,7 @@ The idea behind it: **the ideal man** is out ahead of you. **The current you** h
 ### Accountability: the app as your partner
 - **Ship** (Home, and Become → V): every week, commit to putting one real thing in front of real people. Say what it is and who will see it, mark it shipped, then write what they said and what stung. The streak counts weeks shipped.
 - **Your word** (Home): one promise each morning, judged each evening as kept or broken. Breaking it needs a real sentence about what happened. Home's **Word** figure is your kept rate over 30 days.
-- **Ground** (Home, and on each mission card): progress you can lose. You earn it by acting: showing up (+10), a strong output day (+10), logging progress (+10), keeping your word (+5), shipping (+30). You lose it by slipping, and losses weigh more: porn (−30), breaking your word (−15), a day not logged (−10), doomscrolling past your limit (−10), sleeping in (−5), each missed show-up day (−15), a week with nothing shipped (−40). The thin line on each bar is where you should be by now. Every loss brings up a warning showing what it cost each mission, which you must acknowledge. The weights are at the top of `ground.js` and can be tuned.
+- **Ground** (Home, and on each mission card): progress you can lose. You earn it by acting: showing up (+10), a strong output day (+10), logging progress (+10), keeping your word (+5), shipping (+30), the Stronghold morning practice (+5), catching the stronghold and moving (+5). The Stronghold never costs Ground: a missed morning is met with grace, not a penalty, because working *for* the verdict is the stronghold. You lose it by slipping, and losses weigh more: porn (−30), breaking your word (−15), a day not logged (−10), doomscrolling past your limit (−10), sleeping in (−5), each missed show-up day (−15), a week with nothing shipped (−40). The thin line on each bar is where you should be by now. Every loss brings up a warning showing what it cost each mission, which you must acknowledge. The weights are at the top of `ground.js` and can be tuned.
 - **Partner** (top of Home): the one thing that most needs saying today. For example: nothing shipped last week, feedback not written down, days without showing up for a mission, a broken word, or a mission behind pace.
 
 ### Gamification that isn't fake
@@ -294,6 +295,8 @@ Your data isn't affected by code updates.
 | `libview.js` | The Library screen: The Code, book pages, reading notes |
 | `ground.js` | Ground: progress earned and lost per mission, and the loss warning |
 | `partner.js` | Accountability: Ship, your word, the Partner call-out |
+| `stronghold.js` | The Stronghold page: the daily practice, the interrupt, the truths, the cycle, your document |
+| `depth.css` | Design v2: texture and volume (grain, shadows, materials). Remove its line in `index.html` to switch it off |
 | `analysis.js` | Status rules, today's order, insights, thresholds (`CFG`) |
 | `fields.js` | Daily check-in fields (single source of truth) |
 | `storage.js` | Saving on the phone, backups, Sheet sync, Todoist/Notion/voice calls, your images and voice clips |

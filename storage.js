@@ -32,6 +32,7 @@ const Storage = (() => {
       library: { off: [], books: {} },      // reading status + Adler notes per book; books out of rotation
       daily: null,                          // today's theme, picked once: { date, seed, tags }
       ships: [],                            // Ship: weekly "put it in front of someone" + the feedback
+      stronghold: { doc: '', at: '' },      // your own stronghold document (stronghold.js): data, never code
     };
   }
 
@@ -68,7 +69,8 @@ const Storage = (() => {
     return { settings, days: o.days || {}, projects: o.projects || [], weekly: o.weekly || [], feed, todoist: o.todoist || null,
       vision: o.vision,
       ideal: { ...d.ideal, ...(o.ideal || {}) }, goals: o.goals || [], unlocked: o.unlocked || {}, regulate: o.regulate || [],
-      library: { off: [], books: {}, ...(o.library || {}) }, daily: o.daily || null, ships: o.ships || [] };
+      library: { off: [], books: {}, ...(o.library || {}) }, daily: o.daily || null, ships: o.ships || [],
+      stronghold: { ...d.stronghold, ...(o.stronghold || {}) } };
   }
 
   function load() {
@@ -146,6 +148,7 @@ const Storage = (() => {
     m.feed.items = union(remote.feed.items, local.feed.items);
     m.feed.myImages = union(remote.feed.myImages, local.feed.myImages);
     m.ships = union(remote.ships, local.ships);
+    m.stronghold = (local.stronghold.at || '') > (remote.stronghold.at || '') ? local.stronghold : remote.stronghold;
     m.unlocked = { ...local.unlocked, ...remote.unlocked };
     m.library.books = { ...local.library.books, ...remote.library.books };
     return m;

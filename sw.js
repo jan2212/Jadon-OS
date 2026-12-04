@@ -1,9 +1,9 @@
 // sw.js: keeps the app working offline.
 // IMPORTANT: every time you change any app file, bump the number below (v2 -> v3 ...)
 // so phones pick up the new version.
-const CACHE = 'jadon-os-v24';
+const CACHE = 'jadon-os-v25';
 const FILES = [
-  './', 'index.html', 'styles.css', 'tokens.css', 'fields.js', 'analysis.js', 'content.js', 'game.js', 'psych.js', 'become.js', 'vision.js', 'partner.js', 'ground.js', 'stats.js', 'steady.js', 'library.js', 'libview.js', 'storage.js', 'app.js',
+  './', 'index.html', 'styles.css', 'tokens.css', 'depth.css', 'fields.js', 'analysis.js', 'content.js', 'game.js', 'psych.js', 'become.js', 'vision.js', 'partner.js', 'ground.js', 'stronghold.js', 'stats.js', 'steady.js', 'library.js', 'libview.js', 'storage.js', 'app.js',
   'manifest.json', 'icon-192.png', 'icon-512.png', 'assets/fonts/cormorant.woff2', 'assets/fonts/cormorant-italic.woff2', 'assets/fonts/inter.woff2', 'assets/fonts/jbmono.woff2',
   'assets/wall/city-night.jpg', 'assets/wall/porsche-rain.jpg', 'assets/wall/cross-clouds.jpg', 'assets/wall/hand-light.jpg',
   'assets/wall/names-of-god.jpg', 'assets/wall/porsche-studio.jpg', 'assets/wall/two-faces.jpg',

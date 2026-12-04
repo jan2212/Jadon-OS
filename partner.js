@@ -84,6 +84,7 @@ function partnerCall() {
   if (prev >= weekStart(start) && !shippedWeeks().has(prev)) return 'Last week nothing of yours reached anyone. That was the comfortable choice. Name this week\'s ship before anything else.';
   if (since >= 10 && !shipOf(wk)) return `${since} days since anything you made met a real person. Productive in private is still hiding.`;
   if (fb && daysBetween(fb.shipped, t) >= 2) return `"${fb.what}" went out ${daysBetween(fb.shipped, t)} days ago and you haven't written what they said. Feedback you don't record, you don't use.`;
+  if (new Date().getHours() >= 11 && !shAmDone(state.days[t])) return 'No declaration yet today. Everything else rests on this: the stronghold rebuilds on every day it goes unchallenged. Ten minutes, now.';
   if (lapsed) return `${daysBetween((lapsed.shows || []).slice(-1)[0] || lapsed.start, t)} days without showing up for ${lapsed.name}. Today, just the minimum: ${lapsed.first || 'show up'}.`;
   if (broken >= 3) return `You broke your word to yourself ${broken} times this week. Make tomorrow's promise smaller, and keep it.`;
   if (behind) return `${behind.p.name} is behind: at this pace it lands ${fmtDate(behind.fc.eta)}, ${behind.fc.lateBy} days late. Change the pace or say so honestly.`;

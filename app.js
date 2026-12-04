@@ -24,7 +24,7 @@ function save(fromSync) {
   savedTimer = setTimeout(() => el.classList.remove('show'), 1100);
 }
 
-const VIEWS = { home: viewHome, log: viewLog, vision: viewVision, become: viewBecome, stats: viewStats, steady: viewSteady, library: viewLibrary, settings: viewSettings };
+const VIEWS = { home: viewHome, stronghold: viewStronghold, log: viewLog, vision: viewVision, become: viewBecome, stats: viewStats, steady: viewSteady, library: viewLibrary, settings: viewSettings };
 const ALIAS = { projects: 'become', review: 'stats', feed: 'library' };
 
 function render(animate) {
@@ -46,6 +46,7 @@ function go(v) {
   steadyStop();
   if (v === 'steady' && ['breathe', 'urge'].includes(sMode)) sMode = 'after';   // timers stopped; go straight to re-rating
   if (v !== view || v === 'become') bOpen = null;
+  if (v === 'stronghold') shEnter();
   view = v; stopOpen = null; draft = null; bEdit = null; bDraft = null; vDraft = null;
   document.body.classList.remove('menu');
   render(true); window.scrollTo(0, 0);
@@ -150,6 +151,8 @@ function viewHome() {
     ${mindset ? `<p class="mindset">${esc(mindset)}</p>` : ''}
     ${actions ? `<div class="actions">${actions}</div>` : ''}
   </section>
+
+  <section class="stronghold">${shHome()}</section>
 
   <section class="word">${wordBlock()}</section>
 
@@ -307,6 +310,7 @@ function voiceUI(label) {
   const b = document.querySelector('[data-act="speak"]');
   if (b && b.lastChild) b.lastChild.textContent = ' ' + (label || (speaking ? 'Stop' : 'Brief me'));
   document.querySelectorAll('[data-act="bookSpeak"]').forEach(x => { const on = speaking && speakingBook === x.dataset.id; x.lastElementChild.textContent = on ? (label || 'Stop') : 'Listen'; });
+  document.querySelectorAll('[data-act="shSpeak"]').forEach(x => { const on = speaking && speakingBook === 'sh:' + x.dataset.v; x.lastElementChild.textContent = on ? (label || 'Stop') : x.dataset.label; });
   if (!speaking) { vMark(null); speakingBook = null; }
 }
 

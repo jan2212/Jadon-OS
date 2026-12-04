@@ -1,0 +1,151 @@
+/* depth.css: Design v2, texture and volume (DESIGN_v2.md). Loaded after tokens.css.
+   Material, depth and light only: layout, spacing, type and colour tokens are untouched.
+   Every effect is zero-footprint (shadows, background images, filters, pseudo-elements, hover/press transforms).
+   Remove the <link> to depth.css and the app returns exactly to how it was.
+   tokens.css bans all shadows with !important, so the shadows here use !important on purpose: these are the only ones allowed. */
+
+:root {
+  /* Highlights and edges (ivory at very low alpha) */
+  --hl-top:     inset 0 1px 0 rgba(236,230,218,.055);
+  --hl-top-lo:  inset 0 1px 0 rgba(236,230,218,.03);
+  --edge-bot:   inset 0 -1px 0 rgba(0,0,0,.35);
+  --ring-line:  inset 0 0 0 1px rgba(236,230,218,.04);
+
+  /* Elevation */
+  --lift-1: 0 1px 2px rgba(0,0,0,.45), 0 2px 6px rgba(0,0,0,.25);
+  --lift-2: 0 1px 2px rgba(0,0,0,.5),  0 8px 24px -6px rgba(0,0,0,.55);
+  --lift-3: 0 2px 4px rgba(0,0,0,.5),  0 18px 48px -12px rgba(0,0,0,.7);
+
+  /* Recess */
+  --sink-1: inset 0 1px 2px rgba(0,0,0,.55), inset 0 0 0 1px rgba(0,0,0,.25);
+  --sink-2: inset 0 2px 6px rgba(0,0,0,.6),  inset 0 0 0 1px rgba(0,0,0,.3);
+
+  /* Surface tones (same hue, lifted at the top) */
+  --tone-card: linear-gradient(180deg, #171A1F 0%, #14171B 38%, #121519 100%);
+  --tone-side: linear-gradient(180deg, #08090C 0%, #07080A 100%);
+  --tone-well: linear-gradient(180deg, #0A0C0F 0%, #0D0F12 100%);
+
+  /* Materials */
+  --ivory-stock: linear-gradient(180deg, #F2ECE0 0%, #ECE6DA 55%, #E2DBCD 100%);
+  --brass-metal: linear-gradient(180deg, #D2B079 0%, #B08D57 45%, #8C6E40 100%);
+  --brass-line:  linear-gradient(90deg, rgba(176,141,87,0) 0%, #C9A46A 30%, #B08D57 70%, rgba(176,141,87,0) 100%);
+
+  /* Grain */
+  --grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  --grain-opacity: .035;
+
+  /* Interaction */
+  --press: translateY(1px);
+  --hover-lift: translateY(-1px);
+}
+
+/* ---------- 6.1 / 4.1 Page: night, grain, vignette ---------- */
+html body::after {
+  display: block !important; content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 9999;
+  background-image: var(--grain); background-size: 180px 180px;
+  opacity: var(--grain-opacity); mix-blend-mode: overlay; animation: none; transform: none;
+}
+html body {   /* page vignette, beneath the content: corners ~6% darker */
+  background-image: radial-gradient(120% 80% at 50% 0%, transparent 55%, rgba(0,0,0,.35) 100%) !important;
+  background-attachment: fixed !important;
+}
+
+/* ---------- 4.2 Sidebar: recessed panel ---------- */
+aside#nav { background-image: var(--tone-side) !important; box-shadow: inset -12px 0 24px -16px rgba(0,0,0,.6) !important; }
+
+/* ---------- 4.3 Cards: machined graphite ---------- */
+.card, .vcard {
+  background-image: var(--tone-card);
+  box-shadow: var(--hl-top), var(--edge-bot), var(--lift-2) !important;
+  transition: box-shadow .3s var(--ease), border-color .3s var(--ease), background .3s var(--ease);
+}
+@media (hover: hover) { .card:hover { box-shadow: var(--hl-top), var(--edge-bot), var(--lift-3) !important; } }
+
+/* ---------- 4.4 Form controls: engraved wells ---------- */
+html input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]), html select, html textarea {
+  background-image: var(--tone-well) !important;
+  box-shadow: var(--sink-2) !important;
+}
+html input:not([type="range"]):focus, html select:focus, html textarea:focus { box-shadow: var(--sink-2), 0 0 0 1px var(--brass-lo) !important; }
+
+/* ---------- 4.5 Options, scales, segments, toggles: slots and what rises out of them ---------- */
+.opt, .chip, .shreads button { box-shadow: var(--sink-1) !important; transition: background .15s, color .15s, box-shadow .2s var(--ease), transform .2s var(--ease); }
+.opt.sel, .chip.sel, .shreads button.on { box-shadow: var(--hl-top), var(--lift-1) !important; }
+.opt:active, .chip:active, .shreads button:active { transform: var(--press); transition-duration: 80ms; }
+.seg button.on { box-shadow: inset 0 -1px 0 var(--brass), var(--hl-top), var(--lift-1) !important; }
+.toggle i { box-shadow: var(--sink-1) !important; }
+.toggle i::after { box-shadow: var(--hl-top), var(--lift-1) !important; }
+
+/* ---------- 4.6 Buttons ---------- */
+.btn { transition: border-color .3s var(--ease), background .3s var(--ease), color .3s var(--ease), box-shadow .2s var(--ease), transform .2s var(--ease); }
+.btn:not(.primary) { box-shadow: var(--hl-top-lo), var(--lift-1) !important; }
+.btn.primary {
+  background-image: var(--ivory-stock);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.5), inset 0 -1px 0 rgba(0,0,0,.12), var(--lift-1) !important;
+}
+@media (hover: hover) {
+  .btn.primary:hover {
+    background-image: var(--brass-metal);   /* the v1 brass hover, as metal */
+    transform: var(--hover-lift);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.35), inset 0 -1px 0 rgba(0,0,0,.15), var(--lift-2) !important;
+  }
+  .btn:not(.primary):hover { transform: var(--hover-lift); box-shadow: var(--hl-top-lo), var(--lift-2) !important; }
+  .ghost:hover { background-image: linear-gradient(180deg, rgba(236,230,218,.04), transparent); }
+}
+.btn.primary:active, .btn:not(.primary):active { transform: var(--press); transition-duration: 80ms; }
+.btn.primary:active { box-shadow: inset 0 1px 2px rgba(0,0,0,.18) !important; }
+.btn:not(.primary):active { box-shadow: var(--sink-1) !important; }
+.ghost { box-shadow: var(--hl-top-lo), var(--lift-1) !important; }
+
+/* ---------- 4.7 Hero: a dark print in a frame ---------- */
+body .hero-bg, body.mono .hero-bg { filter: grayscale(1) contrast(1.12) brightness(.82) sepia(.08); }
+.hero-shade { box-shadow: inset 0 0 120px rgba(0,0,0,.55) !important; }
+.hero-shade::after {   /* film grain on the photograph only */
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background-image: var(--grain); background-size: 180px 180px; opacity: .07; mix-blend-mode: overlay;
+}
+@media (min-width: 900px) { main > section.hero { box-shadow: var(--hl-top), var(--ring-line), var(--lift-3) !important; } }
+.hero .headline span:nth-child(n) { text-shadow: 0 2px 24px rgba(0,0,0,.6) !important; }
+
+/* ---------- 4.8 Stats strip: an engraved instrument plate ---------- */
+.hud div:not(:first-child) { box-shadow: inset 1px 0 0 rgba(236,230,218,.03) !important; }
+@media (max-width: 600px) { .hud div:nth-child(3) { box-shadow: none !important; } }   /* 2×2 on phones: no divider there */
+.hud b, .kpi b, .mday b, .sr-in b, .bbig { text-shadow: 0 1px 0 rgba(0,0,0,.7), 0 -1px 0 rgba(236,230,218,.04) !important; }
+.hud div:nth-child(2) b {   /* the brass number, as metal */
+  background: var(--brass-metal); -webkit-background-clip: text; background-clip: text; color: transparent !important; text-shadow: none !important;
+}
+
+/* ---------- 4.9 Rings: recessed track, brass value, a watch-dial face ---------- */
+.sring .track { stroke: var(--night-0); filter: drop-shadow(0 1px 0 rgba(236,230,218,.04)); }
+.sring .val:not(.lo), .ring .val { stroke: url(#brassMetal); filter: drop-shadow(0 1px 1px rgba(0,0,0,.6)); }
+.sr-in { background: radial-gradient(circle closest-side at 50% 50%, #15181C 0%, #0B0D10 70%, transparent 74%); border-radius: 50%; }
+
+/* ---------- 4.10 Heatmap: empty days are wells, lived days sit up out of them ---------- */
+.heat i:not(.h1):not(.h2):not(.h3):not(.h4):not(.fut) { box-shadow: var(--sink-1) !important; }
+.heat i.h1, .heat i.h2, .heat i.h3, .heat i.h4 { box-shadow: var(--hl-top-lo) !important; }
+.heat i.now { box-shadow: var(--hl-top-lo), var(--lift-1) !important; }
+
+/* ---------- 4.11 Chips, badges, tiles, bars ---------- */
+.stdchips span { box-shadow: var(--sink-1) !important; }
+.stdchips span.k { box-shadow: var(--hl-top), var(--lift-1) !important; }
+.badge { box-shadow: var(--hl-top-lo) !important; }
+.tile { background-image: var(--tone-card); box-shadow: var(--hl-top), var(--lift-1) !important; }
+.gbar, .tail, .gw-bar { box-shadow: var(--sink-1) !important; }
+.gbar i, .tail i, .gw-bar i { box-shadow: inset 0 1px 0 rgba(236,230,218,.12) !important; }
+.shchain li { background-image: var(--tone-card); box-shadow: var(--hl-top), var(--edge-bot), var(--lift-1) !important; }
+.shchain li.broke { background-image: var(--tone-well); box-shadow: var(--sink-1) !important; }   /* a broken link sinks out of the chain */
+
+/* ---------- 4.12 Dividers: an engraved groove under each hairline ---------- */
+main > section:not(.hero):not(.marquee):not(.hud):not(.bgal) { box-shadow: inset 0 1px 0 rgba(236,230,218,.025) !important; }
+
+/* ---------- 4.13 Verse: ink on a slightly different paper ---------- */
+main > section.verse:not(.hero):not(.marquee):not(.hud) {
+  background-image: radial-gradient(60% 80% at 30% 40%, rgba(236,230,218,.025), transparent 70%) !important;
+}
+.vtext, .shpair > p:not(.muted), .shdecl p { text-shadow: 0 1px 0 rgba(0,0,0,.6) !important; }
+
+/* ---------- 8. Accessibility ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .btn, .btn:hover, .btn:active, .opt:active, .chip:active, .shreads button:active { transform: none !important; }
+}
+@media (prefers-reduced-transparency: reduce) { :root { --grain-opacity: 0; } .hero-shade::after { opacity: 0; } }
