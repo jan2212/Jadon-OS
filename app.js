@@ -152,8 +152,6 @@ function viewHome() {
     ${actions ? `<div class="actions">${actions}</div>` : ''}
   </section>
 
-  <section class="stronghold">${shHome()}</section>
-
   <section class="word">${wordBlock()}</section>
 
   <section class="ship">${shipBlock()}</section>
