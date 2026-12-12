@@ -12,6 +12,7 @@ const FIELDS = [
   { key: 'wake',     section: 'morning', type: 'time',   label: 'Wake time' },
   { key: 'bible',    section: 'morning', type: 'yesno',  label: 'Bible' },
   { key: 'bibleMin', section: 'morning', type: 'number', label: 'Bible minutes', showIf: e => e.bible === 1 },
+  { key: 'weight',   section: 'morning', type: 'number', label: 'Weight (kg)', hint: 'Mondays only is fine', decimal: true },
 
   // Evening
   { key: 'gym',       section: 'evening', type: 'yesno',  label: 'Gym' },
@@ -21,6 +22,10 @@ const FIELDS = [
   { key: 'scrollMin', section: 'evening', type: 'number', label: 'Doomscrolling (min)', hint: 'Digital Wellbeing' },
   { key: 'readMin',   section: 'evening', type: 'number', label: 'Reading (min)' },
   { key: 'napMin',    section: 'evening', type: 'number', label: 'Day sleep (min)', hint: '0 if none' },
+  { key: 'drinks',    section: 'evening', type: 'number', label: 'Drinks', hint: '0 if none' },
+  { key: 'cigs',      section: 'evening', type: 'number', label: 'Cigarettes', hint: '0 if none' },
+  { key: 'llmMin',    section: 'evening', type: 'number', label: 'LLM build (min)', hint: 'hands-on only' },
+  { key: 'llmDid',    section: 'evening', type: 'text',   label: 'LLM: what I built or understood', placeholder: 'One line', showIf: e => e.llmMin > 0 },
   { key: 'porn',      section: 'evening', type: 'yesno',  label: 'Porn' },
   { key: 'pornTime',  section: 'evening', type: 'pick',   label: 'When', options: ['Morning', 'Afternoon', 'Evening', 'Late night'], showIf: e => e.porn === 1 },
   { key: 'pornTags',  section: 'evening', type: 'tags',   label: 'State before', options: PORN_TAGS, showIf: e => e.porn === 1 },

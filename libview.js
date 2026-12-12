@@ -13,6 +13,7 @@ const libBook = id => (state.library.books[id] = state.library.books[id] || { st
 const notesDone = id => { const b = state.library.books[id]; return !!b && ADLER_QS.every(([k]) => (b.notes[k] || '').trim().length >= 20); };
 
 function viewLibrary() {
+  if (!earned().ok) return lockCard('The Library');
   const seg = `<div class="seg">${[['code', 'The Code'], ['books', 'Books'], ['feed', 'Feed']].map(([k, l]) =>
     `<button class="${libSeg === k ? 'on' : ''}" data-act="libSeg" data-v="${k}">${l}</button>`).join('')}</div>`;
   if (libSeg === 'feed') return seg + viewFeed();

@@ -24,7 +24,7 @@ function save(fromSync) {
   savedTimer = setTimeout(() => el.classList.remove('show'), 1100);
 }
 
-const VIEWS = { home: viewHome, stronghold: viewStronghold, log: viewLog, vision: viewVision, become: viewBecome, stats: viewStats, steady: viewSteady, library: viewLibrary, settings: viewSettings };
+const VIEWS = { home: viewHome, jarvis: viewJarvis, stronghold: viewStronghold, log: viewLog, vision: viewVision, become: viewBecome, stats: viewStats, steady: viewSteady, library: viewLibrary, settings: viewSettings };
 const ALIAS = { projects: 'become', review: 'stats', feed: 'library' };
 
 function render(animate) {
@@ -32,6 +32,7 @@ function render(animate) {
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.view === view));
   document.body.dataset.screen = view;
   document.body.classList.toggle('mono', !!state.settings.mono);
+  try { ledgerSync(); } catch (e) { /* the ledger never blocks the screen */ }
   const m = $('#main');
   m.innerHTML = VIEWS[view]();
   [...m.children].forEach((c, i) => c.style.setProperty('--i', i));
@@ -47,6 +48,7 @@ function go(v) {
   if (v === 'steady' && ['breathe', 'urge'].includes(sMode)) sMode = 'after';   // timers stopped; go straight to re-rating
   if (v !== view || v === 'become') bOpen = null;
   if (v === 'stronghold') shEnter();
+  if (v === 'jarvis') jvEnter();
   view = v; stopOpen = null; draft = null; bEdit = null; bDraft = null; vDraft = null;
   document.body.classList.remove('menu');
   render(true); window.scrollTo(0, 0);
@@ -100,6 +102,7 @@ function viewHome() {
   brief = { greet: greeting(), head, verse, life, lesson, order: st.spirit.pornProblem && focus === 'spirit' ? '' : order, tasks };
 
   const actions = [
+    `<button class="btn ${morningDone ? 'primary' : ''}" data-act="nav" data-v="jarvis">Report in</button>`,
     !morningDone && `<button class="btn primary" data-act="nav" data-v="log">Log morning</button>`,
     morningDone && !eveningDone && hour >= 17 && `<button class="btn primary" data-act="nav" data-v="log">Log evening</button>`,
     sunday && !reviewDone && `<button class="btn" data-act="goWeekly">Weekly review</button>`,
@@ -146,6 +149,7 @@ function viewHome() {
 
   <section class="order">
     ${call ? `<div class="partner"><div class="eyebrow">Partner</div><p>${esc(call)}</p></div>` : ''}
+    ${jarvisHomeLines()}
     <div class="eyebrow">Today's order</div>
     <p>${esc(order)}</p>
     ${mindset ? `<p class="mindset">${esc(mindset)}</p>` : ''}
@@ -384,7 +388,7 @@ function fieldHTML(f, e) {
     case 'scale': c = [1, 2, 3, 4, 5].map(n => optBtn(f.key, n, n, v === n)).join(''); break;
     case 'pick':  c = f.options.map(o => optBtn(f.key, o, o, v === o)).join(''); break;
     case 'tags':  c = f.options.map(o => `<button class="chip ${(v || []).includes(o) ? 'sel' : ''}" data-act="tag" data-k="${f.key}" data-v="${esc(o)}">${esc(o)}</button>`).join(''); break;
-    case 'number': c = `<input type="number" inputmode="numeric" min="0" data-k="${f.key}" value="${v ?? ''}">`; break;
+    case 'number': c = `<input type="number" inputmode="${f.decimal ? 'decimal' : 'numeric'}" min="0" ${f.decimal ? 'step="0.1"' : ''} data-k="${f.key}" value="${v ?? ''}">`; break;
     case 'time':  c = `<input type="time" data-k="${f.key}" value="${v ?? ''}">`; break;
     case 'text':  c = `<input type="text" data-k="${f.key}" value="${esc(v)}" placeholder="${esc(f.placeholder || '')}">`; break;
   }
@@ -435,15 +439,7 @@ function viewReview() {
       <div class="row"><b>${name}</b><span>${LABEL[st[k].level]}</span></div>
       <div class="muted">${esc(st[k].detail)}</div></div>`).join('')}</div></div>
 
-    <div id="weekly"><h2 class="section">Weekly review <span class="dim">· week of ${fmtDate(wk)}</span></h2>
-    <div class="card">
-      <label>What shipped?<textarea id="wr-shipped" rows="2">${esc(w.shipped || (s => s && s.shipped ? `${s.what} → ${s.who}${s.said ? '. They said: ' + s.said : ''}` : '')(shipOf(wk)))}</textarea></label>
-      <label>Who did you speak to?<textarea id="wr-spoke" rows="2">${esc(w.spoke)}</textarea></label>
-      <label>Where did fear of man show up?<textarea id="wr-fear" rows="2">${esc(w.fear)}</textarea></label>
-      <label>The one thing for next week<textarea id="wr-one" rows="2">${esc(w.one)}</textarea></label>
-      <button class="btn primary" data-act="saveWeekly">Save review</button>
-      ${w.saved ? `<span class="dim"> saved ${new Date(w.saved).toLocaleString()}</span>` : ''}
-    </div></div>
+    ${weeklyCard(wk, w)}
 
     <div><h2 class="section">Trends <span class="dim">· 28 days</span></h2>
     <div class="card">
@@ -454,6 +450,23 @@ function viewReview() {
     </div></div>
 
     <div><h2 class="section">Insights</h2>${insightsHTML(loggedAll)}</div>`;
+}
+
+// The weekly review stays open even when Stats is locked: it's work, not a reward.
+function weeklyCard(wk, w) {
+  const wm = weekMisses(wk), dr = drift(state);
+  return `<div id="weekly"><h2 class="section">Weekly review <span class="dim">· week of ${fmtDate(wk)}</span></h2>
+    <div class="card">
+      <div class="row"><span>Misses this week</span><span><b class="${wm.amt ? 'down' : ''}">R${wm.amt}</b> <span class="dim">· ${wm.n} miss${wm.n === 1 ? '' : 'es'}</span></span></div>
+      ${wm.n ? `<p class="dim small">${esc(wm.list)}</p>` : ''}
+      ${dr && dr.level ? `<p class="down small">${dr.level === 'hard' ? 'Hard drift' : 'Drift'}: ${esc(dr.signals.join(', '))}. Adjust the plan, don't drop the goal.</p>` : ''}
+      <label>What shipped?<textarea id="wr-shipped" rows="2">${esc(w.shipped || (s => s && s.shipped ? `${s.what} → ${s.who}${s.said ? '. They said: ' + s.said : ''}` : '')(shipOf(wk)))}</textarea></label>
+      <label>Who did you speak to?<textarea id="wr-spoke" rows="2">${esc(w.spoke)}</textarea></label>
+      <label>Where did fear of man show up?<textarea id="wr-fear" rows="2">${esc(w.fear)}</textarea></label>
+      <label>The one thing for next week<textarea id="wr-one" rows="2">${esc(w.one)}</textarea></label>
+      <button class="btn primary" data-act="saveWeekly">Save review</button>
+      ${w.saved ? `<span class="dim"> saved ${new Date(w.saved).toLocaleString()}</span>` : ''}
+    </div></div>`;
 }
 
 function chart(title, vals, max) {
@@ -568,6 +581,7 @@ function viewSettings() {
       <label>Pace <span class="dim">(lower = slower, heavier)</span><input type="range" min="0.6" max="1.2" step="0.02" data-s="voiceRate" value="${s.voiceRate}"></label>
       <button class="btn" data-act="voiceTest">Test voice</button>`}
     </div></div>
+    ${jarvisSettings()}
     <div><h2 class="section">Targets</h2>
     <div class="card grid2">
       ${inp('wakeTarget', 'time', 'Wake target')}${inp('bedTarget', 'time', 'Bed target')}
@@ -600,7 +614,7 @@ function viewSettings() {
 
 // =============== DEVICE SYNC ===============
 // On open (and whenever you come back to the app) it fetches the shared copy; a few seconds after any change it sends yours.
-let pushTimer = null, syncBusy = false;
+let pushTimer = null, syncBusy = false, syncedOnce = false;   // syncedOnce: heard from the shared copy this session
 const syncOn = () => state.settings.autoSync && !!state.settings.sheetUrl && !!state.settings.sheetSecret && navigator.onLine;
 function schedulePush() { clearTimeout(pushTimer); if (syncOn()) pushTimer = setTimeout(pushSync, 3000); }
 function syncMsg(t) { const m = $('#devMsg'); if (m) m.textContent = t; }
@@ -609,6 +623,7 @@ async function pullSync(manual) {
   syncBusy = true;
   try {
     const j = await Storage.pull(state);
+    syncedOnce = true;
     if (!j.data) { syncBusy = false; return pushSync(); }                 // first device: start the shared copy
     if (j.rev === state.settings.syncRev) { if (state.settings.syncDirty) { syncBusy = false; return pushSync(); } syncMsg('Up to date · ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })); syncImages(); return; }
     const remote = Storage.normalize(JSON.parse(j.data));
@@ -842,7 +857,7 @@ document.addEventListener('input', ev => {
     updateDay(e => {
       const v = el.value.trim();
       if (v === '') delete e[f.key];
-      else e[f.key] = f.type === 'number' ? Math.max(0, parseInt(v, 10) || 0) : v;
+      else e[f.key] = f.type === 'number' ? (f.decimal ? Math.max(0, Math.round((parseFloat(v.replace(',', '.')) || 0) * 10) / 10) : Math.max(0, parseInt(v, 10) || 0)) : v;
     });
   }
   if (el.dataset.s) {
@@ -884,6 +899,7 @@ function tick() {
   const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
   $('#clock').textContent = now;
   $('#navClock').textContent = now + ' · ' + dayStamp(today());
+  document.querySelectorAll('[data-due]').forEach(el => { el.textContent = dueText(Number(el.dataset.due)); });
   if (today() !== lastToday) { lastToday = today(); curDate = today(); if (view === 'home' || view === 'log') render(false); }
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { tick(); autoTodoist(); pullSync(); } });

@@ -11,14 +11,17 @@ function viewStats() {
   const c = gameContext();
   const unlocked = ACHIEVEMENTS.filter(a => state.unlocked[a.id]).length;
 
-  return `
+  const kpis = `
   <div class="kpis">
     <div class="kpi">${scoreRing(todayS)}<span>Today</span></div>
     <div class="kpi"><b>${w7 == null ? '–' : `<i data-count="${Math.round(w7 * 100)}">${Math.round(w7 * 100)}</i>%`}</b><span>7-day standard</span>
       ${d7 == null ? '' : `<em class="${d7 >= 0 ? 'up' : 'down'}">${d7 >= 0 ? '▲' : '▼'} ${Math.abs(d7)} pts</em>`}</div>
     <div class="kpi"><b data-count="${clean}">${clean}</b><span>Porn-free days</span><em class="dim">best ${c.best.clean}</em></div>
     <div class="kpi"><b data-count="${logged}">${logged}</b><span>Days logged</span></div>
-  </div>
+  </div>`;
+  // Giving and the weekly review never lock. The deep views are earned each day (Jarvis spec 5.4).
+  if (!earned().ok) { const wk = weekStart(t); return kpis + givingSection() + lockCard('The deep stats', 'open') + weeklyCard(wk, state.weekly.find(x => x.week === wk) || {}); }
+  return kpis + givingSection() + `
 
   <div><h2 class="section">Standard kept · 7-day rolling <span class="dim">· 90 days</span></h2>
   <div class="card">${lineChart(rollingScores(90))}</div></div>

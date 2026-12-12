@@ -211,3 +211,28 @@ function projectStats(projects) {
     early: closed('killed').filter(p => p.early).length,
   };
 }
+
+// ---------- Drift alarm (Jarvis spec 6.4): catch the fade at week 3, not month 3 ----------
+// The last 7 days against the 14 before. 2 signals = drift, 3+ = hard drift. Needs enough logged days in both windows.
+// The same rules run nightly in Apps Script (driftOf in Code.gs); keep the two in step.
+function drift(st) {
+  const days = st.days, t = today();
+  const A = lastN(7, t).map(k => days[k]).filter(isLogged), B = lastN(14, addDays(t, -7)).map(k => days[k]).filter(isLogged);
+  if (A.length < 4 || B.length < 7) return null;
+  const sum = (es, k) => es.reduce((a, e) => a + (Number(e[k]) || 0), 0);
+  const cnt = (es, k) => es.filter(e => e[k] === 1).length;
+  const mean = (es, k) => avg(es.map(e => e[k]));
+  const perDay = (es, k) => sum(es, k) / es.length;
+  const sig = [];
+  if (cnt(B, 'gym') / 2 - cnt(A, 'gym') >= 2) sig.push('gym sessions down');
+  const dq = (k, label) => { const a = mean(A, k), b = mean(B, k); if (a != null && b != null && b - a >= 0.7) sig.push(label); };
+  dq('gymQ', 'gym quality down'); dq('dietQ', 'diet down');
+  if (cnt(B, 'protein') / 2 - cnt(A, 'protein') >= 2) sig.push('protein days down');
+  { const a = mean(A, 'scrollMin'), b = mean(B, 'scrollMin'); if (a != null && b != null && b > 0 && a >= b * 1.3) sig.push('scrolling up'); }
+  if (sum(A, 'napMin') - sum(B, 'napMin') / 2 >= 60) sig.push('day sleep up');
+  if (perDay(A, 'drinks') > perDay(B, 'drinks') || perDay(A, 'cigs') > perDay(B, 'cigs')) sig.push('drinking or smoking up');
+  { const b = sum(B, 'llmMin') / 2; if (b > 0 && sum(A, 'llmMin') <= b * 0.5) sig.push('LLM minutes halved'); }
+  { const ma = mean(A, 'morale'), mb = mean(B, 'morale'), oa = mean(A, 'output'), ob = mean(B, 'output');
+    if ((ma != null && mb != null && mb - ma >= 0.7) || (oa != null && ob != null && ob - oa >= 0.7)) sig.push('morale or output down'); }
+  return { signals: sig, level: sig.length >= 3 ? 'hard' : sig.length >= 2 ? 'drift' : '' };
+}

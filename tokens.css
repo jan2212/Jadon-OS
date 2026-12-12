@@ -483,3 +483,53 @@ body.reading-book .shpairs li:not(.vreading) { opacity: .35; }
 }
 .shstep h3, .shroot h3, .shmd h3, .shkinds b, .shchain b { text-transform: none !important; letter-spacing: -.005em; font-stretch: 100%; }
 .shcatch > .link, .shpairs .link { justify-self: start; align-self: start; width: auto; }
+
+/* ---------- Jarvis (jarvis.js, giving.js) ---------- */
+.jvline { font: 400 var(--fs-small)/1.5 var(--sans); color: var(--ivory-2); border-left: 1px solid var(--line-strong); padding: 2px 0 2px var(--s-3); margin: 0 0 var(--s-3); }
+.jvline[data-act] { cursor: pointer; }
+.jvline b { color: var(--ivory); font-weight: 500; }
+.order .jvline:last-of-type { margin-bottom: var(--s-6); }
+.pat { display: inline-flex; gap: 4px; margin-left: var(--s-2); }
+.pat i { width: 7px; height: 7px; border-radius: 50%; border: 1px solid var(--brass-lo); }
+.pat i.on { background: var(--brass); border-color: var(--brass); }
+.jvhead .headline { margin: var(--s-2) 0 var(--s-3); }
+.jvopen .big { font-family: var(--serif); font-weight: 500; font-size: 1.5rem; line-height: 1.25; margin: 0 0 var(--s-4); }
+.jvopen.over { border-color: #A65A4E; }
+.jvlock { border-color: var(--brass-lo); }
+.jvthread { display: flex; flex-direction: column; gap: var(--s-4); }
+.jvmsg { max-width: 88%; padding: var(--s-3) var(--s-4); border: 1px solid var(--line); border-radius: 8px; }
+.jvmsg p { margin: 0 0 var(--s-2); color: var(--ivory-2); font: 400 var(--fs-body)/1.6 var(--sans); white-space: pre-wrap; }
+.jvmsg.user { align-self: flex-end; background: var(--night-1); }
+.jvmsg.jarvis { align-self: flex-start; border-left: 2px solid var(--brass); }
+.jvmsg.jarvis p { color: var(--ivory); font-family: var(--serif); font-size: 1.2rem; line-height: 1.4; }
+.jvmsg.note { align-self: center; border-style: dashed; }
+.jvmsg.note p { color: var(--ivory-3); font-size: var(--fs-small); }
+.jvmsg.busy p { color: var(--brass); letter-spacing: .3em; }
+.jvtag { font: 500 var(--fs-label)/1.4 var(--mono); text-transform: uppercase; letter-spacing: .14em; color: var(--brass-hi); margin-bottom: var(--s-2); }
+.jvact { font: 400 var(--fs-small)/1.5 var(--sans); color: var(--ivory); border-top: 1px solid var(--line); padding-top: var(--s-2); margin-bottom: var(--s-2); }
+.jvcomp { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s-2); align-items: end; position: sticky; bottom: 0; padding: var(--s-3) 0; background: var(--bg); }
+.jvcomp textarea { min-width: 0; resize: vertical; }
+.jvtab { width: 100%; border-collapse: collapse; font: 400 var(--fs-small)/1.4 var(--sans); }
+.jvtab th { font: 500 var(--fs-label)/1.4 var(--mono); text-transform: uppercase; letter-spacing: .12em; color: var(--ivory-4); text-align: left; padding: 0 var(--s-2) var(--s-2) 0; }
+.jvtab td { padding: var(--s-2) var(--s-2) var(--s-2) 0; border-top: 1px solid var(--line); color: var(--ivory-2); font-variant-numeric: tabular-nums; }
+.jvtab tr.cur td { color: var(--ivory); }
+.mslist { list-style: none; padding: 0; margin: 0 0 var(--s-3); }
+.mslist li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--s-3); align-items: center; padding: var(--s-2) 0; border-top: 1px solid var(--line); color: var(--ivory-2); }
+.mslist li.cur { color: var(--ivory); }
+.mslist li.done span:first-of-type { color: var(--ivory-4); text-decoration: line-through; text-decoration-color: var(--line-strong); }
+.mslist .tick { display: grid; place-items: center; font-size: 12px; color: var(--bg); }
+.mslist .tick.on { background: var(--brass); border-color: var(--brass); }
+.lockcard { text-align: left; }
+.lockcard .headline { margin: var(--s-2) 0 var(--s-4); }
+.lockl { list-style: none; padding: 0; margin: var(--s-4) 0; }
+.lockl li { padding: var(--s-2) 0; border-top: 1px solid var(--line); color: var(--ivory-3); }
+.lockl li.ok { color: var(--ivory); }
+.stats.giving { grid-template-columns: repeat(3, 1fr); margin-bottom: var(--s-4); }
+.gvlist li { display: flex; gap: var(--s-2); flex-wrap: wrap; }
+.gvlist li > span:last-child { margin-left: auto; }
+.gvlist li.void { opacity: .5; text-decoration: line-through; }
+@media (max-width: 600px) { .jvmsg { max-width: 100%; } .jvtab th:nth-child(3), .jvtab td:nth-child(3) { display: none; } }
+.jvtab th, .jvtab td { text-align: right; }
+.jvtab th:first-child, .jvtab td:first-child { text-align: left; }
+.msdel { background: none; border: 0; color: var(--ivory-4); font-size: 18px; line-height: 1; padding: 4px 6px; cursor: pointer; }
+.msdel:hover { color: var(--ivory); }

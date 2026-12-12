@@ -18,6 +18,7 @@ You do not need to know how to code. Follow the steps in order. Each step says w
 4. [Install it on your Samsung S24](#4-install-it-on-your-samsung-s24-2-min)
 5. [Connect Google Sheet, Todoist + Notion](#5-connect-google-sheet-todoist--notion-optional-20-min) (optional)
 6. [Premium voice with ElevenLabs](#6-premium-voice-with-elevenlabs-optional-10-min) (optional, paid)
+   - [6b. Jarvis: the brain, consequences and Telegram](#6b-jarvis-the-brain-consequences-and-telegram-30-min) (paid, a few dollars a month)
 7. [Curating what you're fed](#7-curating-what-youre-fed)
 8. [Backups](#8-backups)
 9. [Changing the app later](#9-changing-the-app-later)
@@ -35,15 +36,22 @@ The idea behind it: **the ideal man** is out ahead of you. **The current you** h
 | Screen | What it does |
 |---|---|
 | **Home** | Built for focus. The image and headline, one row of numbers (day, today's score, week, focus area), **today's order** with your next action, your top 5 **Todoist tasks** (tap the circle to complete), your **main mission** with any side missions under it, one scripture and one lesson. **▶ Brief me** reads it aloud, including the speak-life line and rule. Detailed numbers live on Stats. |
+| **Jarvis** | Your mentor. **Report in**: type (or use the keyboard mic) what you did and didn't do; Jarvis names the pattern, reminds you who you are and gives **one action with a deadline**, which becomes your **open commitment** with a countdown. **Patience** (●●●) drops when you make excuses, talk without acting, or miss a deadline. At zero, Jarvis goes quiet for 24 hours: a lockout, which costs R50 and tells your witness. **Body** shows the 4-week trend (weight average, gym, quality, protein, drinks, cigarettes). **LLM** shows your weekly build minutes, your route of milestones and what you built. Steady, the Log and anything about your safety are never locked. |
 | **Stronghold** | Breaking the stronghold of perfection (2 Corinthians 10:5). **Today**: the morning practice before the phone (declare it out loud, one truth read three times, one imperfect action that becomes your word for the day, pray), **That's the stronghold** (the interrupt: name what it's doing, see the truth that answers it, move within a 10-minute clock), the evening review and the Sunday check. **Truths**: twelve lies answered by Scripture, the declaration, the root, what "perfect" means, voices from the church. **The cycle**: the six links of the chain and which ones you broke this week, your own map, and a week-by-week record. **Document**: your own written stronghold document. It's saved in your data (this device and your Sheet) and is never part of the app's code. |
 | **Log** | The daily check-in. The ring at the top fills **live** as you keep standards, with a chime for each one. Finishing the day plays a completion sound. Logging a slip opens the **reset protocol**. |
 | **Vision** | Your **Vision Board**: the vision statement plus pictures of the life at **1 year, 3 years and 10 years** (max 3 each). It has rules so it stops changing: you can only edit or remove items in a **review window** (the first 7 days of January, April, July and October; the first 14 days after you start the board are open too). Each item's **target date is fixed** the moment you add it. Every 1-year item needs a **mission** serving it. Below that is one **timeline** with every date that matters: vision targets, mission finish dates and the next review window, with a **Today** marker. |
 | **Become** | A gallery of six rooms on one level, so nothing is buried: **I Ideal** (your vision and pictures), **II Identity** (statements that count real votes), **III The gap** (ideal vs your last 28 days, "% aligned"), **IV Missions**, **V Breaking** (patterns you're ending) and **VI Why it works** (the research). Each tile shows its headline number; tap to open, **← Become** to go back. |
-| **Stats** | The dashboard: today, the 7-day standard and its change, porn-free streak, days logged. A 90-day trend line, an 18-week heatmap, every standard with its streak and best, **achievements**, the weekly review, trends, insights and a regulation summary. |
+| **Stats** | **Giving** first (owed, set aside, given), then the dashboard: today, the 7-day standard and its change, porn-free streak, days logged. A 90-day trend line, an 18-week heatmap, every standard with its streak and best, **achievements**, the weekly review, trends, insights and a regulation summary. |
 | **Steady** | Emotional regulation. **I feel an urge** (urge surfing), **I'm overwhelmed** (paced breathing), **Name what I feel** (labelling plus a HALT check), and a 1-minute breath. Each tool gives the opposite action and a matching scripture, then asks you to re-rate the feeling, so the app learns which tools actually work for you. |
 | **Library** | Your knowledge base, so you don't need to go anywhere else. **The Code**: 17 laws, one operating philosophy built from all 28 books, each linked to its sources. **Books**: every book distilled into its argument, its principles (idea + how to apply it), a verified quote, how Jadon OS uses it, and, for books like *The 48 Laws of Power* or *The Rational Male*, **how to hold it** as a Christian man. Track reading status and write notes with Adler's four questions. **Feed**: curate scriptures, speak-life lines, headlines, rules and images. |
 
 **The library feeds the OS.** Home shows **Today's lesson**: a principle chosen to match your weakest area, with an "Apply today" action, and **▶ Brief me** reads it aloud. Steady shows wisdom matched to the emotion you named. The reset protocol after a slip draws on Syed and Frankl. Achievements reward finished books with full notes. Switch any book out of the daily rotation from its page.
+
+### Consequences (Jarvis)
+
+- **Giving, the church ledger.** Every miss adds R50 to **Owed**: a broken word, a drink, a cigarette, porn, a day not logged by 10:00 the next morning, a Jarvis lockout, or a missed planned gym day. Move the money into your **Giving** account within 48 hours and tap **I've set aside**. Past 48 hours it shows red on Home. When it's gone to church, tap **has gone to church**. Choose the amount, what counts and your gym days in **Settings → Jarvis**, then **lock them for 90 days**. If you correct a log entry, a miss that hasn't been set aside is voided (it stays visible). A day not logged and a lockout can't be undone.
+- **The Library and the deep stats are earned each day.** They open once your word for today is set *and* you've done one mission action (shown up for either mission). Giving and the weekly review are never locked.
+- **The drift alarm.** Each time you open the app, it compares the last 7 days with the 14 before: gym, quality, diet, protein, scrolling, day sleep, drinks and cigarettes, LLM minutes, morale and output. Two signals is **drift** (a line on Home, and Jarvis opens with it); three or more is **hard drift**, which also goes to your phone by Telegram. It needs at least 4 logged days in the last week and 7 in the two before.
 
 ### Vision, missions, standards: how they fit
 - **Vision** (Vision page) is *where* you're going: pictures at 1, 3 and 10 years. Not measured, and it only changes in a review window.
@@ -211,6 +219,50 @@ The phone's built-in voices sound robotic and there's no way around that. **Elev
 
 ---
 
+## 6b. Jarvis: the brain, consequences and Telegram (30 min)
+
+Jarvis runs in your Apps Script, which already holds your other keys. Your phone never sees the API key, and nothing personal goes into the GitHub code: **who you are lives in your Google Sheet**.
+
+**What it costs.** Report in uses `claude-sonnet-5-5` and costs roughly 2–4 US cents a message. The 06:00 Telegram brief uses `claude-haiku-5-5` and costs well under a cent. Ten messages a day comes to about $6–12 a month. **Set a monthly spend limit** in the Anthropic Console (for example $15) and check current prices on Anthropic's pricing page (linked from the Console).
+
+**What gets sent to Claude.** Your WHO I AM, your last 14 days (sleep, gym, food, scrolling, reading, porn yes/no, drinks, cigarettes, LLM minutes, morale, output, your word), your missions and what you type. It does **not** send slip tags, slip times, notes, "stuck deciding" or your Stronghold document.
+
+**Step 1: the brain**
+1. Go to <https://console.anthropic.com>, add billing, set a **spend limit**, and create an **API key**.
+2. Apps Script → ⚙ **Project Settings → Script properties** → add `ANTHROPIC_API_KEY` → your key.
+3. While you're in Project Settings, set the **Time zone** to `(GMT+02:00) Johannesburg`.
+4. Copy the new `apps-script/Code.gs` into the Apps Script editor **but keep your own SECRET line** (don't paste `CHANGE-ME…` over it). Save.
+5. In your Google Sheet, add a tab called **WhoIAm**. Paste the whole of your finished `WHO_I_AM.md` into cell **A1**. (Update it there whenever it changes. It's private: it isn't in the repo.)
+6. In the editor, pick **testJarvis** in the function menu → **Run** → allow access. The log should say the key was found, the WhoIAm tab was found, and Claude says *ready*.
+7. **Deploy → Manage deployments → ✏️ → Version: New version → Deploy.**
+8. In the app: **Jarvis → Report in**. Write where you actually are today and press **Send** (or Ctrl+Enter on a computer).
+
+Optional: `JARVIS_MODEL` and `JARVIS_MODEL_FAST` in Script properties switch models without touching code.
+
+**Step 2: Telegram (Jarvis comes to you)**
+1. In Telegram, message **@BotFather** → `/newbot` → follow the steps → copy the **token**. Add it as `TELEGRAM_BOT_TOKEN`.
+2. Send your new bot any message. Then open `https://api.telegram.org/bot<TOKEN>/getUpdates` in a browser (with your token in place of `<TOKEN>`) and find `"chat":{"id": …}`. Add that number as `TELEGRAM_CHAT_ME`.
+3. Run **testTelegram**. A test message should arrive.
+4. Run **installJarvisTriggers** once. From then on you'll get:
+   - **06:00** a 3-line brief (who you are today, one thing per mission, anything owed)
+   - **10:00** a message if yesterday isn't logged
+   - **21:00** the danger-window check (your word, your open commitment)
+   - **23:00** deadlines, drift, repeat misses and overdue money are checked, and the **Ledger** tab is refreshed
+
+Telegram reads your data from the copy that device sync keeps, so keep **Settings → Connection → Keep this device in sync** on. Messages never name porn: they say "a boundary".
+
+**Step 3: your witness**
+Tell him first what he'll get and what you want from him (a call, a hard question). Then he messages your bot once (bots can't message someone first), you find his chat id the same way, and you add it as `TELEGRAM_CHAT_WITNESS`. He's told automatically, with counts and rands only, when:
+- the same miss happens two days running
+- Jarvis locks you out
+- you go two days without logging
+- money owed to church is more than a week overdue
+
+**Step 4: the rules**
+In the app: **Settings → Jarvis**. Set the amount, what counts as a miss and your planned gym days, then tap **Lock these rules for 90 days**. Open a separate bank account or pocket called **Giving**: money that goes in never comes back out.
+
+---
+
 ## 7. Curating what you're fed
 
 Open **Library → Feed**. Pick a type: **Verse**, **Speak life**, **Headline**, **Reminder** or **Images**.
@@ -272,6 +324,12 @@ Your data isn't affected by code updates.
 | Something worked, now fails after editing the script | Redeploy as a new version (5b step 4). |
 | **▶ Brief me** is silent, or the voice is weak | Turn the volume up. For a real narrator voice, set up section 6. In ⚙ **Settings → Voice**, try each voice with **Test voice** and lower Depth and Pace. For more voices on the S24: phone **Settings → General management → Text-to-speech → Preferred engine: Speech Recognition and Synthesis from Google → ⚙ → Install voice data → English (United Kingdom)**, then try the male voices. |
 | The start-up animation is annoying | It only plays when you first open the app. Tap it to skip. If the phone's "Remove animations" accessibility setting is on, it's skipped entirely. |
+| **Jarvis could not answer: ANTHROPIC_API_KEY is not set** | Add the key in Script properties, then redeploy as a new version. |
+| **Jarvis could not answer: Claude: 401** | The API key is wrong. **Claude: 429** means a rate limit or the spend limit was reached: check the Anthropic Console. |
+| Jarvis talks about you generically | The **WhoIAm** tab is missing or A1 is empty. Run **testJarvis** to check. |
+| No Telegram messages | Run **testTelegram**. Check you messaged the bot first, the chat id is right, you ran **installJarvisTriggers**, and device sync is on. |
+| Telegram arrives at the wrong hour | Apps Script → Project Settings → Time zone → Johannesburg. Triggers fire within the hour, not on the exact minute. |
+| The Library says **Earn it** | That's the rule: set your word for today and show up for a mission. Steady and the Log are always open. |
 | Data disappeared | Chrome's site data was cleared. Restore from your latest JSON backup. |
 
 ---
@@ -295,16 +353,18 @@ Your data isn't affected by code updates.
 | `libview.js` | The Library screen: The Code, book pages, reading notes |
 | `ground.js` | Ground: progress earned and lost per mission, and the loss warning |
 | `partner.js` | Accountability: Ship, your word, the Partner call-out |
+| `jarvis.js` | Jarvis: Report in, patience and the open commitment, the Body and LLM coaches, the daily lock |
+| `giving.js` | The church ledger: misses, owed / set aside / given, the rules and their 90-day lock |
 | `stronghold.js` | The Stronghold page: the daily practice, the interrupt, the truths, the cycle, your document |
 | `depth.css` | Design v2: texture and volume (grain, shadows, materials). Remove its line in `index.html` to switch it off |
-| `analysis.js` | Status rules, today's order, insights, thresholds (`CFG`) |
+| `analysis.js` | Status rules, today's order, insights, thresholds (`CFG`), the drift alarm |
 | `fields.js` | Daily check-in fields (single source of truth) |
 | `storage.js` | Saving on the phone, backups, Sheet sync, Todoist/Notion/voice calls, your images and voice clips |
 | `sw.js` | Offline mode (bump the version on every update) |
 | `manifest.json`, `icon-*.png` | Lets Android install it as an app |
 | `assets/fonts/` | Cormorant Garamond (display), Inter (text and buttons), JetBrains Mono (labels and data), all open licence |
 | `assets/wall/` | Built-in wallpaper images |
-| `apps-script/Code.gs` | Paste into Google Apps Script: Sheet backup, Todoist, ElevenLabs voice, Notion |
+| `apps-script/Code.gs` | Paste into Google Apps Script: Sheet backup, device sync, Todoist, ElevenLabs voice, Notion, Jarvis (the brain, patience, lockouts) and Telegram |
 | `analysis/` | Space for the v2 Python notebooks |
 
 ---

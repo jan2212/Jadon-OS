@@ -20,6 +20,10 @@ const Storage = (() => {
         sheetUrl: '', sheetSecret: '', lastSync: '',
         autoSync: true, syncRev: '', syncDirty: false,
         shipStart: '',   // accountability (partner.js)   // keep phone and computer in step (via your Apps Script)
+        // Jarvis (jarvis.js, giving.js)
+        jarvisVoice: false,                 // speak Jarvis's replies
+        missAmt: 50, missOn: {}, gymDays: [], rulesUntil: '', ledgerStart: '',   // church ledger: R per miss, which misses count, 90-day lock
+        gymPerWeek: 4, llmHours: 5,         // weekly targets for the two coaches
       },
       days: {}, projects: [], weekly: [],
       feed: defaultFeed(),
@@ -33,6 +37,9 @@ const Storage = (() => {
       daily: null,                          // today's theme, picked once: { date, seed, tags }
       ships: [],                            // Ship: weekly "put it in front of someone" + the feedback
       stronghold: { doc: '', at: '' },      // your own stronghold document (stronghold.js): data, never code
+      ledger: { misses: {} },               // church ledger: miss id → { date, type, amt, at, setAside, given, void }
+      jarvis: { patience: 3, open: null, lockedUntil: 0, lockouts: [], talk: [], at: '' },   // mirror of Apps Script's Jarvis state + the conversation
+      coach: { milestones: defaultMilestones(), at: '' },   // LLM mission route
     };
   }
 
@@ -70,7 +77,10 @@ const Storage = (() => {
       vision: o.vision,
       ideal: { ...d.ideal, ...(o.ideal || {}) }, goals: o.goals || [], unlocked: o.unlocked || {}, regulate: o.regulate || [],
       library: { off: [], books: {}, ...(o.library || {}) }, daily: o.daily || null, ships: o.ships || [],
-      stronghold: { ...d.stronghold, ...(o.stronghold || {}) } };
+      stronghold: { ...d.stronghold, ...(o.stronghold || {}) },
+      ledger: { misses: { ...((o.ledger || {}).misses || {}) } },
+      jarvis: { ...d.jarvis, ...(o.jarvis || {}) },
+      coach: { ...d.coach, ...(o.coach || {}) } };
   }
 
   function load() {
@@ -115,11 +125,13 @@ const Storage = (() => {
     return j;
   }
   const sync = async state => (await call(state, { days: dayRows(state), projects: state.projects, weekly: state.weekly,
-    goals: state.goals.map(({ entries, ...g }) => ({ ...g, entries: entries.length })), regulate: state.regulate })).at;
+    goals: state.goals.map(({ entries, ...g }) => ({ ...g, entries: entries.length })), regulate: state.regulate,
+    ledger: Object.values(state.ledger.misses).sort((a, b) => a.date.localeCompare(b.date)).map(m => ({ date: m.date, miss: m.type, amount: m.amt, owedAt: m.at, setAsideAt: m.setAside, givenAt: m.given, voided: m.void ? 1 : '' })) })).at;
   const notion = state => call(state, { action: 'notion' });
   const todoist = (state, extra) => call(state, { action: 'todoist', query: `(${state.settings.todoistQuery || 'today'}) | overdue | next 14 days`, ...extra });   // + 2 weeks ahead for the timeline
   const tts = (state, text) => call(state, { action: 'tts', text, voice: state.settings.elevenVoice || undefined });
   const voices = state => call(state, { action: 'voices' });
+  const jarvis = (state, payload) => call(state, { action: 'jarvis', ...payload });
 
   // ---------- Device sync (phone ⇄ computer) ----------
   // Settings that belong to one device only: never sent, never overwritten.
@@ -150,6 +162,16 @@ const Storage = (() => {
     m.ships = union(remote.ships, local.ships);
     m.stronghold = (local.stronghold.at || '') > (remote.stronghold.at || '') ? local.stronghold : remote.stronghold;
     m.unlocked = { ...local.unlocked, ...remote.unlocked };
+    // Ledger: keep every miss; where both have one, keep the copy that got further (given > set aside > owed).
+    const rank = x => !x ? -1 : x.given ? 3 : x.setAside ? 2 : x.void ? 0 : 1;
+    for (const id of new Set([...Object.keys(local.ledger.misses), ...Object.keys(remote.ledger.misses)])) {
+      const a = local.ledger.misses[id], b = remote.ledger.misses[id];
+      m.ledger.misses[id] = rank(a) > rank(b) ? a : b;
+    }
+    // Jarvis: the newer copy of the server state wins; the conversation is kept from both.
+    const jn = (local.jarvis.at || '') > (remote.jarvis.at || '') ? local.jarvis : remote.jarvis;
+    m.jarvis = { ...jn, talk: union(remote.jarvis.talk, local.jarvis.talk, 'at').sort((a, b) => a.at.localeCompare(b.at)).slice(-60) };
+    m.coach = (local.coach.at || '') > (remote.coach.at || '') ? local.coach : remote.coach;
     m.library.books = { ...local.library.books, ...remote.library.books };
     return m;
   }
@@ -159,7 +181,7 @@ const Storage = (() => {
   const imgPut = (state, id, data) => call(state, { action: 'imgPut', id, data });
   const imgGet = (state, id) => call(state, { action: 'imgGet', id });
   const imgDel = (state, id) => call(state, { action: 'imgDel', id });
-  return { load, save, normalize, persist, csv, download, sync, notion, todoist, tts, voices, call, pull, push, merge, keepLocal, imgPut, imgGet, imgDel };
+  return { load, save, normalize, persist, csv, download, sync, notion, todoist, tts, voices, jarvis, call, pull, push, merge, keepLocal, imgPut, imgGet, imgDel };
 })();
 
 // Your own images, stored on the phone in IndexedDB (they're too big for normal storage).
