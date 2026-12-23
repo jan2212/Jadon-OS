@@ -18,7 +18,7 @@ You do not need to know how to code. Follow the steps in order. Each step says w
 4. [Install it on your Samsung S24](#4-install-it-on-your-samsung-s24-2-min)
 5. [Connect Google Sheet, Todoist + Notion](#5-connect-google-sheet-todoist--notion-optional-20-min) (optional)
 6. [Premium voice with ElevenLabs](#6-premium-voice-with-elevenlabs-optional-10-min) (optional, paid)
-   - [6b. Jarvis: the brain, consequences and Telegram](#6b-jarvis-the-brain-consequences-and-telegram-30-min) (paid, a few dollars a month)
+   - [6b. Jarvis: the brain, consequences and Telegram](#6b-jarvis-the-brain-consequences-and-telegram-30-min) (free: Ollama)
 7. [Curating what you're fed](#7-curating-what-youre-fed)
 8. [Backups](#8-backups)
 9. [Changing the app later](#9-changing-the-app-later)
@@ -29,7 +29,7 @@ You do not need to know how to code. Follow the steps in order. Each step says w
 
 ## 1. The screens
 
-The menu sits on the left: **Home · Stronghold · Log · Vision · Become · Stats · Steady · Library**, with **Settings** at the bottom. On a computer it's always visible. On the phone, tap **☰** (top left) to slide it out, and tap outside it to close.
+The menu sits on the left: **Home · Jarvis · New Me · Log · Vision · Become · Stats · Steady · Library**, with **Settings** at the bottom. On a computer it's always visible. On the phone, tap **☰** (top left) to slide it out, and tap outside it to close.
 
 The idea behind it: **the ideal man** is out ahead of you. **The current you** has real flaws, habits and moods. Jadon OS measures the gap between the two every day and gives you the tools to close it.
 
@@ -37,7 +37,7 @@ The idea behind it: **the ideal man** is out ahead of you. **The current you** h
 |---|---|
 | **Home** | Built for focus. The image and headline, one row of numbers (day, today's score, week, focus area), **today's order** with your next action, your top 5 **Todoist tasks** (tap the circle to complete), your **main mission** with any side missions under it, one scripture and one lesson. **▶ Brief me** reads it aloud, including the speak-life line and rule. Detailed numbers live on Stats. |
 | **Jarvis** | Your mentor. **Report in**: type (or use the keyboard mic) what you did and didn't do; Jarvis names the pattern, reminds you who you are and gives **one action with a deadline**, which becomes your **open commitment** with a countdown. **Patience** (●●●) drops when you make excuses, talk without acting, or miss a deadline. At zero, Jarvis goes quiet for 24 hours: a lockout, which costs R50 and tells your witness. **Body** shows the 4-week trend (weight average, gym, quality, protein, drinks, cigarettes). **LLM** shows your weekly build minutes, your route of milestones and what you built. Steady, the Log and anything about your safety are never locked. |
-| **Stronghold** | Breaking the stronghold of perfection (2 Corinthians 10:5). **Today**: the morning practice before the phone (declare it out loud, one truth read three times, one imperfect action that becomes your word for the day, pray), **That's the stronghold** (the interrupt: name what it's doing, see the truth that answers it, move within a 10-minute clock), the evening review and the Sunday check. **Truths**: twelve lies answered by Scripture, the declaration, the root, what "perfect" means, voices from the church. **The cycle**: the six links of the chain and which ones you broke this week, your own map, and a week-by-week record. **Document**: your own written stronghold document. It's saved in your data (this device and your Sheet) and is never part of the app's code. |
+| **New Me** | Old patterns broken, new ones built (2 Corinthians 5:17). Two patterns, each a card at the top with its own dial: **01 Perfection → Whole** and **02 People-pleasing → Boundaries**. Under them, the **old → new** swaps for the open pattern. **Perfection** keeps everything the Stronghold had: **Today** (the morning practice before the phone, **That's the stronghold** with its 10-minute clock, the evening review, the Sunday check), **Truths**, **The cycle** and your **Document**. **Boundaries** (responsible *to* people, not *for* them): **Pause** when someone asks something of you (three questions: boulder or backpack, love or fear, to not for; then answer and it's logged), today's truth, **reps** (said no, said what I need, let them carry it, or the old pattern: yes when I meant no, fixed their feelings, kept quiet) with a dotted week chart, the guardrail, the next steps (*Boundaries*, *No More Mr. Nice Guy*, *Emotionally Healthy Spirituality*, a Christian counsellor), the truths, and your own boundaries **Document**. Your documents are saved in your data, never in the app's code. |
 | **Log** | The daily check-in. The ring at the top fills **live** as you keep standards, with a chime for each one. Finishing the day plays a completion sound. Logging a slip opens the **reset protocol**. |
 | **Vision** | Your **Vision Board**: the vision statement plus pictures of the life at **1 year, 3 years and 10 years** (max 3 each). It has rules so it stops changing: you can only edit or remove items in a **review window** (the first 7 days of January, April, July and October; the first 14 days after you start the board are open too). Each item's **target date is fixed** the moment you add it. Every 1-year item needs a **mission** serving it. Below that is one **timeline** with every date that matters: vision targets, mission finish dates and the next review window, with a **Today** marker. |
 | **Become** | A gallery of six rooms on one level, so nothing is buried: **I Ideal** (your vision and pictures), **II Identity** (statements that count real votes), **III The gap** (ideal vs your last 28 days, "% aligned"), **IV Missions**, **V Breaking** (patterns you're ending) and **VI Why it works** (the research). Each tile shows its headline number; tap to open, **← Become** to go back. |
@@ -62,7 +62,7 @@ The idea behind it: **the ideal man** is out ahead of you. **The current you** h
 ### Accountability: the app as your partner
 - **Ship** (Home, and Become → V): every week, commit to putting one real thing in front of real people. Say what it is and who will see it, mark it shipped, then write what they said and what stung. The streak counts weeks shipped.
 - **Your word** (Home): one promise each morning, judged each evening as kept or broken. Breaking it needs a real sentence about what happened. Home's **Word** figure is your kept rate over 30 days.
-- **Ground** (Home, and on each mission card): progress you can lose. You earn it by acting: showing up (+10), a strong output day (+10), logging progress (+10), keeping your word (+5), shipping (+30), the Stronghold morning practice (+5), catching the stronghold and moving (+5). The Stronghold never costs Ground: a missed morning is met with grace, not a penalty, because working *for* the verdict is the stronghold. You lose it by slipping, and losses weigh more: porn (−30), breaking your word (−15), a day not logged (−10), doomscrolling past your limit (−10), sleeping in (−5), each missed show-up day (−15), a week with nothing shipped (−40). The thin line on each bar is where you should be by now. Every loss brings up a warning showing what it cost each mission, which you must acknowledge. The weights are at the top of `ground.js` and can be tuned.
+- **Ground** (Home, and on each mission card): progress you can lose. You earn it by acting: showing up (+10), a strong output day (+10), logging progress (+10), keeping your word (+5), shipping (+30), the New Me morning practice (+5), catching the stronghold and moving (+5), holding a boundary (+5 a day). New Me never costs Ground: a missed morning is met with grace, not a penalty, because working *for* the verdict is the stronghold. You lose it by slipping, and losses weigh more: porn (−30), breaking your word (−15), a day not logged (−10), doomscrolling past your limit (−10), sleeping in (−5), each missed show-up day (−15), a week with nothing shipped (−40). The thin line on each bar is where you should be by now. Every loss brings up a warning showing what it cost each mission, which you must acknowledge. The weights are at the top of `ground.js` and can be tuned.
 - **Partner** (top of Home): the one thing that most needs saying today. For example: nothing shipped last week, feedback not written down, days without showing up for a mission, a broken word, or a mission behind pace.
 
 ### Gamification that isn't fake
@@ -221,44 +221,52 @@ The phone's built-in voices sound robotic and there's no way around that. **Elev
 
 ## 6b. Jarvis: the brain, consequences and Telegram (30 min)
 
-Jarvis runs in your Apps Script, which already holds your other keys. Your phone never sees the API key, and nothing personal goes into the GitHub code: **who you are lives in your Google Sheet**.
+Jarvis's brain is a **free, open model running in Ollama**. The rules (patience, lockouts, the Talks log) always run in your Apps Script, so they can't be skipped, and nothing personal goes into the GitHub code: **who you are lives in your Google Sheet**.
 
-**What it costs.** Report in uses `claude-sonnet-5-5` and costs roughly 2–4 US cents a message. The 06:00 Telegram brief uses `claude-haiku-5-5` and costs well under a cent. Ten messages a day comes to about $6–12 a month. **Set a monthly spend limit** in the Anthropic Console (for example $15) and check current prices on Anthropic's pricing page (linked from the Console).
+**Where the brain runs.** Two places, and you can use both:
+- **Your laptop (free, private).** The app talks to Ollama on your computer directly. Nothing you say to Jarvis leaves your laptop except to your own Apps Script. This only works on the laptop: your phone can't reach it.
+- **The server (for your phone).** Set `OLLAMA_URL` in Script properties to an Ollama your Apps Script can reach over the internet: Ollama's own cloud (`https://ollama.com`, needs an account and API key; it has a free allowance, check ollama.com for current limits) or a tunnel to your laptop. Without it, the phone shows "no brain is reachable".
 
-**What gets sent to Claude.** Your WHO I AM, your last 14 days (sleep, gym, food, scrolling, reading, porn yes/no, drinks, cigarettes, LLM minutes, morale, output, your word), your missions and what you type. It does **not** send slip tags, slip times, notes, "stuck deciding" or your Stronghold document.
+**Settings → Jarvis → brain** chooses: **Auto** (Ollama on this computer when it's running, otherwise the server), **This computer** or **Server**. **Test Ollama** shows whether it's running and which models you have; tap one to use it.
 
-**Step 1: the brain**
-1. Go to <https://console.anthropic.com>, add billing, set a **spend limit**, and create an **API key**.
-2. Apps Script → ⚙ **Project Settings → Script properties** → add `ANTHROPIC_API_KEY` → your key.
-3. While you're in Project Settings, set the **Time zone** to `(GMT+02:00) Johannesburg`.
-4. Copy the new `apps-script/Code.gs` into the Apps Script editor **but keep your own SECRET line** (don't paste `CHANGE-ME…` over it). Save.
-5. In your Google Sheet, add a tab called **WhoIAm**. Paste the whole of your finished `WHO_I_AM.md` into cell **A1**. (Update it there whenever it changes. It's private: it isn't in the repo.)
-6. In the editor, pick **testJarvis** in the function menu → **Run** → allow access. The log should say the key was found, the WhoIAm tab was found, and Claude says *ready*.
-7. **Deploy → Manage deployments → ✏️ → Version: New version → Deploy.**
-8. In the app: **Jarvis → Report in**. Write where you actually are today and press **Send** (or Ctrl+Enter on a computer).
+**What gets sent to the model.** Your WHO I AM, your last 14 days (sleep, gym, food, scrolling, reading, porn yes/no, drinks, cigarettes, LLM minutes, morale, output, your word), your missions and what you type. It does **not** send slip tags, slip times, notes, "stuck deciding", your New Me documents or your boundary reps.
 
-Optional: `JARVIS_MODEL` and `JARVIS_MODEL_FAST` in Script properties switch models without touching code.
+**Step 1: Ollama on your laptop**
+1. Ollama is already installed. Open a terminal and download a model: `ollama pull qwen3:4b` (about 2.5 GB). It suits a laptop with 16 GB of memory and no graphics card. If replies come quickly and you want sharper ones, try `ollama pull qwen3:8b` and set it as the model in Settings.
+2. Let the app talk to it. In a terminal: `setx OLLAMA_ORIGINS "https://jan2212.github.io"`. Then quit Ollama (right-click its icon by the clock → **Quit Ollama**) and open it again. Without this, Ollama refuses the app (Test Ollama says *Not reachable*).
+3. In the app on the laptop: **Settings → Jarvis → Test Ollama**. You want **Online** and your model in green. If Chrome or Edge asks whether the site may access devices or apps on this computer, choose **Allow**.
+4. A first reply can take a minute on a laptop (the model reads all of WHO I AM). Later replies are faster while Ollama keeps the model loaded (30 minutes).
 
-**Step 2: Telegram (Jarvis comes to you)**
+**Step 2: the Apps Script**
+1. Apps Script → ⚙ **Project Settings**: set the **Time zone** to `(GMT+02:00) Johannesburg`.
+2. Copy the new `apps-script/Code.gs` into the Apps Script editor **but keep your own SECRET line** (don't paste `CHANGE-ME…` over it). Save.
+3. In your Google Sheet, add a tab called **WhoIAm**. Paste the whole of your finished `WHO_I_AM.md` into cell **A1**. (Update it there whenever it changes. It's private: it isn't in the repo.)
+4. Optional, for the phone: **Script properties** → `OLLAMA_URL` = `https://ollama.com`, `OLLAMA_API_KEY` = your key from ollama.com, `OLLAMA_MODEL` = one of its cloud models.
+5. Pick **testJarvis** in the function menu → **Run** → allow access. The log says which brain the server has (or that it has none, which is fine for laptop-only), and whether the WhoIAm tab was found.
+6. **Deploy → Manage deployments → ✏️ → Version: New version → Deploy.**
+7. In the app: **Jarvis → Report in**. Write where you actually are today and press **Send** (or Ctrl+Enter on a computer). The pill under *Jarvis* shows which brain answers: **Ollama · here** or **Ollama · server**.
+
+Other Script properties: `OLLAMA_NUM_CTX` (default 16384: how much Jarvis can read at once). A paid `ANTHROPIC_API_KEY` still works as the server brain if you ever want it, but only when `OLLAMA_URL` is empty.
+
+**Step 3: Telegram (Jarvis comes to you)**
 1. In Telegram, message **@BotFather** → `/newbot` → follow the steps → copy the **token**. Add it as `TELEGRAM_BOT_TOKEN`.
 2. Send your new bot any message. Then open `https://api.telegram.org/bot<TOKEN>/getUpdates` in a browser (with your token in place of `<TOKEN>`) and find `"chat":{"id": …}`. Add that number as `TELEGRAM_CHAT_ME`.
 3. Run **testTelegram**. A test message should arrive.
-4. Run **installJarvisTriggers** once. From then on you'll get:
-   - **06:00** a 3-line brief (who you are today, one thing per mission, anything owed)
+4. Run **installJarvisTriggers** once (run it again if you installed it before: that removes the old 06:00 brief). From then on you'll get:
    - **10:00** a message if yesterday isn't logged
    - **21:00** the danger-window check (your word, your open commitment)
    - **23:00** deadlines, drift, repeat misses and overdue money are checked, and the **Ledger** tab is refreshed
 
 Telegram reads your data from the copy that device sync keeps, so keep **Settings → Connection → Keep this device in sync** on. Messages never name porn: they say "a boundary".
 
-**Step 3: your witness**
+**Step 4: your witness**
 Tell him first what he'll get and what you want from him (a call, a hard question). Then he messages your bot once (bots can't message someone first), you find his chat id the same way, and you add it as `TELEGRAM_CHAT_WITNESS`. He's told automatically, with counts and rands only, when:
 - the same miss happens two days running
 - Jarvis locks you out
 - you go two days without logging
 - money owed to church is more than a week overdue
 
-**Step 4: the rules**
+**Step 5: the rules**
 In the app: **Settings → Jarvis**. Set the amount, what counts as a miss and your planned gym days, then tap **Lock these rules for 90 days**. Open a separate bank account or pocket called **Giving**: money that goes in never comes back out.
 
 ---
@@ -324,8 +332,11 @@ Your data isn't affected by code updates.
 | Something worked, now fails after editing the script | Redeploy as a new version (5b step 4). |
 | **▶ Brief me** is silent, or the voice is weak | Turn the volume up. For a real narrator voice, set up section 6. In ⚙ **Settings → Voice**, try each voice with **Test voice** and lower Depth and Pace. For more voices on the S24: phone **Settings → General management → Text-to-speech → Preferred engine: Speech Recognition and Synthesis from Google → ⚙ → Install voice data → English (United Kingdom)**, then try the male voices. |
 | The start-up animation is annoying | It only plays when you first open the app. Tap it to skip. If the phone's "Remove animations" accessibility setting is on, it's skipped entirely. |
-| **Jarvis could not answer: ANTHROPIC_API_KEY is not set** | Add the key in Script properties, then redeploy as a new version. |
-| **Jarvis could not answer: Claude: 401** | The API key is wrong. **Claude: 429** means a rate limit or the spend limit was reached: check the Anthropic Console. |
+| **Jarvis could not answer: no brain is reachable** | On the laptop: open Ollama, then **Settings → Jarvis → Test Ollama**. On the phone: the server needs `OLLAMA_URL` (6b, Step 2.4). |
+| **Jarvis could not answer: can't reach Ollama** / Test Ollama says **Not reachable** | Ollama isn't running, or it refuses the app: set `OLLAMA_ORIGINS` and restart Ollama (6b, Step 1.2). |
+| **Ollama doesn't have qwen3:4b** | Run `ollama pull qwen3:4b`, or pick a model you have under **Test Ollama**. |
+| Jarvis is very slow | Use a smaller model (`qwen3:4b` or `llama3.2:3b`). Close heavy apps: the model uses your laptop's memory. |
+| **Ollama: 401** (server) | `OLLAMA_API_KEY` is wrong or missing. |
 | Jarvis talks about you generically | The **WhoIAm** tab is missing or A1 is empty. Run **testJarvis** to check. |
 | No Telegram messages | Run **testTelegram**. Check you messaged the bot first, the chat id is right, you ran **installJarvisTriggers**, and device sync is on. |
 | Telegram arrives at the wrong hour | Apps Script → Project Settings → Time zone → Johannesburg. Triggers fire within the hour, not on the exact minute. |
@@ -355,8 +366,10 @@ Your data isn't affected by code updates.
 | `partner.js` | Accountability: Ship, your word, the Partner call-out |
 | `jarvis.js` | Jarvis: Report in, patience and the open commitment, the Body and LLM coaches, the daily lock |
 | `giving.js` | The church ledger: misses, owed / set aside / given, the rules and their 90-day lock |
-| `stronghold.js` | The Stronghold page: the daily practice, the interrupt, the truths, the cycle, your document |
+| `newme.js` | The New Me page: the two pattern cards, old → new, and the Boundaries pattern (pause, reps, truths, next steps, your document) |
+| `stronghold.js` | New Me pattern 01, Perfection: the daily practice, the interrupt, the truths, the cycle, your document |
 | `depth.css` | Design v2: texture and volume (grain, shadows, materials). Remove its line in `index.html` to switch it off |
+| `life.css`, `life.js` | Design v3: dot-matrix numbers, dotted rings and charts, numbered instrument cards, status pills, the ivory panel, the outlined watermark and scroll reveal |
 | `analysis.js` | Status rules, today's order, insights, thresholds (`CFG`), the drift alarm |
 | `fields.js` | Daily check-in fields (single source of truth) |
 | `storage.js` | Saving on the phone, backups, Sheet sync, Todoist/Notion/voice calls, your images and voice clips |
@@ -364,7 +377,7 @@ Your data isn't affected by code updates.
 | `manifest.json`, `icon-*.png` | Lets Android install it as an app |
 | `assets/fonts/` | Cormorant Garamond (display), Inter (text and buttons), JetBrains Mono (labels and data), all open licence |
 | `assets/wall/` | Built-in wallpaper images |
-| `apps-script/Code.gs` | Paste into Google Apps Script: Sheet backup, device sync, Todoist, ElevenLabs voice, Notion, Jarvis (the brain, patience, lockouts) and Telegram |
+| `apps-script/Code.gs` | Paste into Google Apps Script: Sheet backup, device sync, Todoist, ElevenLabs voice, Notion, Jarvis (the Ollama brain, patience, lockouts) and Telegram |
 | `analysis/` | Space for the v2 Python notebooks |
 
 ---

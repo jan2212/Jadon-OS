@@ -165,7 +165,7 @@ function shCycle(md) {
 function shHome() {
   const t = today(), e = state.days[t] || {}, done = shAmDone(e), tr = SH_TRUTHS[shTruthIdx(t)], hour = new Date().getHours();
   const st = shStreak(), eve = hour >= 17 && !e.shEve;
-  return `<div class="eyebrow">Stronghold <span class="dim">· ${st ? `${st}-day streak` : 'perfection'}</span></div>
+  return `<div class="eyebrow">New Me <span class="dim">· ${st ? `${st}-day streak` : 'perfection'}</span></div>
     ${done ? `<div class="shpair sm"><s>${esc(tr.lie)}</s><p>${esc(tr.v)}</p><span class="vref">${esc(tr.ref)}</span></div>`
       : hour < 12 ? `<p class="shcall">Before the phone: the truth first.</p><p class="muted">Declare it. One truth. One imperfect action. Pray. Ten minutes, and the first link is broken.</p>`
       : `<p class="shcall">No declaration yet today.</p><p class="muted">It isn't too late. Every day it goes unchallenged, the stronghold rebuilds. Ten minutes, now.</p>`}
@@ -176,21 +176,14 @@ function shHome() {
     </div>`;
 }
 
-// ---------- the page ----------
-function viewStronghold() {
-  if (shSeg === 'catch') return shCatchView();
+// ---------- pattern 01 on the New Me page (newme.js draws the page head) ----------
+function shPattern() {
   const w = shWeek(weekStart(today())), broken = shLinks(w).filter(x => x[0]).length;
   const seg = `<div class="seg">${[['today', 'Today'], ['truths', 'Truths'], ['cycle', 'The cycle'], ['doc', 'Document']].map(([k, l]) =>
     `<button class="${shSeg === k ? 'on' : ''}" data-act="shSeg" data-v="${k}">${l}</button>`).join('')}</div>`;
   const body = shSeg === 'truths' ? shTruthsView() : shSeg === 'cycle' ? shCycleView(w) : shSeg === 'doc' ? shDocView() : shTodayView(w);
-  return `<section class="bookhead shhead">
-    <div class="eyebrow">Stronghold <span class="dim">· ${SH_VERSE[1]}</span></div>
-    <h1 class="btitle">Breaking the stronghold <span>of perfection.</span></h1>
-    <p class="shlie">${esc(SH_LIE)}</p>
-    <p class="muted">It breaks the way it was built: one thought and one action at a time, replaced with truth, every day. Trying harder to be perfect <em>is</em> the stronghold. The way out is receiving what God has already said, and acting from it.</p>
-  </section>
-  <section class="hud">${[['Streak', `${shStreak()}d`], ['Caught', String(w.caught)], ['Moved', String(w.moved)], ['Links broken', `${broken}/6`]]
-    .map(([k, v]) => `<div><span>${k}</span><b>${esc(v)}</b></div>`).join('')}</section>
+  return `<section class="hud">${[['Streak', dm(shStreak() + 'd')], ['Caught', dm(String(w.caught))], ['Moved', dm(String(w.moved))], ['Links', dm(`${broken}/6`)]]
+    .map(([k, v]) => `<div><span>${k}</span>${v}</div>`).join('')}</section>
   ${seg}${body}`;
 }
 
@@ -216,7 +209,7 @@ function shTodayView(w) {
         <label>Where will this lie try to show up today?<input id="sh-where" type="text" value="${esc(e.shWhere || '')}" placeholder="The email I keep rewriting, class, the gym"></label>
         <button class="link" data-act="shDo" data-v="next">Another truth</button>`,
         `${pair(tr, 'sm')}${e.shWhere ? `<p class="muted">Watch for it: ${esc(e.shWhere)}</p>` : ''}`)}
-      ${step(3, 'One imperfect action.', !!e.promise, `<p class="muted">The one thing you'll ship, send, ask or do today, before it feels ready. It becomes your word for today, judged tonight.</p>
+      ${step(3, 'One imperfect action.', !!e.promise, `<p class="muted">Before it feels ready. It becomes your word, judged tonight.</p>
         <div class="tadd word"><input id="sh-act" type="text" placeholder="Send it before it feels ready"><button class="btn primary" data-act="shDo" data-v="act">Give my word</button></div>`,
         `<p>Your word today: <b>${esc(e.promise)}</b></p>`)}
       ${step(4, 'Pray.', e.shPray, `<p class="shprayer">${esc(SH_PRAYER)}</p><button class="btn primary" data-act="shDo" data-v="pray">Amen</button>`, '<p class="muted">Prayed.</p>')}
@@ -226,7 +219,7 @@ function shTodayView(w) {
 
   const during = `<section>
     <div class="eyebrow">During the day <span class="dim">· the interrupt</span></div>
-    <p>Delaying, comparing, freezing, reaching for the counterfeit? Name it. Take it captive. Move within ten minutes.</p>
+    <p class="statement sm">Name it. Take it captive. <span>Move within ten minutes.</span></p>
     <div class="actions"><button class="btn primary" data-act="shCatch">That's the stronghold</button></div>
     ${ints.length ? `<ol class="shlog">${ints.map((x, i) => { const K = SH_KINDS.find(k => k[0] === x.kind) || SH_KINDS[0];
       return `<li><span>${shTime(x.at)}</span><div><b>${esc(K[1])}</b>${x.act ? `<p class="muted">${esc(x.act)}</p>` : ''}</div>
@@ -414,6 +407,7 @@ function shEnter() {
   if (shSeg === 'catch' && (!x || x.moved != null)) { shSeg = 'today'; shCur = null; }
 }
 function shOpenView(seg) {
+  nmPat = 'perfection'; localStorage.setItem('nmPat', nmPat);
   shSeg = seg; shDocEdit = false; shEveEdit = false;
   if (view !== 'stronghold') go('stronghold'); else { render(false); window.scrollTo(0, 0); }
 }

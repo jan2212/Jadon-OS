@@ -43,11 +43,12 @@ const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
 const missions = (st = 'active') => state.projects.filter(p => p.status === st);
 const mainMission = () => missions().find(p => p.type === 'main');
 const sideMissions = () => missions().filter(p => p.type !== 'main');
-// Ongoing missions (a body, a business) have no finish line: they count the days you showed up.
-const isOngoing = p => p.kind === 'ongoing';
-const shows = p => (p.shows || []).length;
-const weekShows = p => { const w = weekStart(today()); return (p.shows || []).filter(d => d >= w).length; };
-const missionP = p => { if (isOngoing(p)) return Math.min(1, shows(p) / Math.max(1, p.showTarget || 200));
+// Day-counted missions have no number to reach: ongoing ones (a body, a business) count the days you showed up,
+// abstain ones (Dry Year) count the days the rule held. The counting lives in missions.js.
+const isOngoing = p => p.kind === 'ongoing' || p.kind === 'abstain';
+const shows = p => mCount(p).counted;
+const weekShows = p => mCount(p).week;
+const missionP = p => { if (isOngoing(p)) return mCount(p).p;
   const m = p.measure; if (!m) return null; const span = m.target - m.base; return span === 0 ? 1 : Math.max(0, Math.min(1, (m.current - m.base) / span)); };
 const timeP = p => Math.max(0, Math.min(1, (daysBetween(p.start, today()) + 1) / Math.max(1, daysBetween(p.start, p.lockUntil))));
 const visionOf = p => p.vision ? state.vision.items.find(x => x.id === p.vision) : null;
@@ -98,7 +99,7 @@ function viewBecome() {
       line: D.dAlign == null ? 'Last 28 days vs the ideal.' : `${D.dAlign >= 0 ? '▲' : '▼'} ${Math.abs(D.dAlign)} pts vs the 28 days before.`, cls: D.dAlign == null ? '' : D.dAlign >= 0 ? 'up' : 'down' },
     missions: (() => { const lead = main || sideMissions()[0], n = missions().length;
       return { t: 'Missions', big: lead ? (isOngoing(lead) ? String(shows(lead)) : `Day ${daysBetween(lead.start, today()) + 1}`) : '—',
-        unit: lead ? (isOngoing(lead) ? `of ${lead.showTarget} days shown up` : `of ${daysBetween(lead.start, lead.lockUntil)}`) : '',
+        unit: lead ? (isOngoing(lead) ? `of ${mCount(lead).target} days ${lead.kind === 'abstain' ? 'held' : 'shown up'}` : `of ${daysBetween(lead.start, lead.lockUntil)}`) : '',
         line: lead ? lead.name + (n > 1 ? ` · +${n - 1} more` : '') : 'Nothing committed. Commit one.', bar: lead ? goalP(lead) : null }; })(),
     ship: (() => { const x = shipOf(weekStart(today())), st = shipStreak();
       return { t: 'Ship', big: String(st), unit: 'week streak', line: x ? (x.shipped ? '✓ ' : 'This week: ') + x.what + ' → ' + x.who : 'Nothing in front of anyone this week.', cls: x && x.shipped ? 'up' : 'down' }; })(),
@@ -158,7 +159,8 @@ const ROOMS = {
     const s = projectStats(state.projects);
     return `<section>
     <div class="eyebrow">IV · Missions <span class="dim">1 main · up to ${MAX_SIDE} side</span></div>
-    <p class="muted">A mission is the vehicle to a vision. <b>Finish line</b>: something you complete by a date (launch, save R50k). <b>Ongoing</b>: something you never finish, only show up for (your body, a business); it counts the days you showed up.</p>
+    <p class="muted">A mission is the vehicle to a vision. <b>Finish line</b>: a number reached by a date. <b>Ongoing</b>: something you show up for, N days a week. <b>Abstain</b>: a rule that holds every day; one break is a missed day, not a reset.</p>
+    ${convPending().map(convCard).join('')}
     ${[main, ...sides].filter(Boolean).map(p => bEdit === 'mission' && bDraft.id === p.id ? missionForm() : missionCard(p)).join('')}
     ${bEdit === 'mission' && !bDraft.id ? missionForm() : bEdit === 'mission' ? '' : `<div class="row">${!main ? `<button class="btn primary" data-act="mNew" data-v="main">+ Main mission</button>` : ''}${sides.length < MAX_SIDE ? `<button class="btn" data-act="mNew" data-v="side">+ Side mission</button>` : ''}</div>`}
     <div class="card stats">
@@ -192,7 +194,7 @@ const ROOMS = {
 function missionCard(p) {
   const t = today(), total = Math.max(1, daysBetween(p.start, p.lockUntil)), day = daysBetween(p.start, t) + 1;
   const locked = t < p.lockUntil, m = isOngoing(p) ? null : p.measure, mp = missionP(p), w = missionImg(p), v = visionOf(p), fc = goalForecast(p);
-  const on = isOngoing(p), shown = (p.shows || []).includes(t);
+  const on = isOngoing(p), dated = p.kind !== 'ongoing';
   let pace = '';
   if (m) {
     const diff = mp - timeP(p), units = Math.abs(diff * (m.target - m.base));
@@ -203,12 +205,10 @@ function missionCard(p) {
   const spark = pts.length > 1 ? `<svg class="gspark" viewBox="0 0 200 40" preserveAspectRatio="none"><polyline points="${pts.map((x, i) => `${(i / (pts.length - 1) * 200).toFixed(1)},${(38 - (x.v - lo) / ((hi - lo) || 1) * 36).toFixed(1)}`).join(' ')}"/></svg>` : '';
   return `<div class="card goal mission">
     ${w ? revealImg(wallSrc(w), mp ?? timeP(p), 'gimg') : ''}
-    <div class="row small"><span><span class="tag">${p.type === 'main' ? 'Main' : 'Side'}</span> <span class="dim">${on ? 'Ongoing' : 'Finish line'}${v ? ` → ${esc(v.title)}` : ''}</span></span>
+    <div class="row small"><span><span class="tag">${p.type === 'main' ? 'Main' : 'Side'}</span> <span class="dim">${MKINDS[p.kind] || 'Finish line'}${(p.objectives || []).length ? ' · ' + p.objectives.map(objName).map(esc).join(' · ') : ''}${v ? ` → ${esc(v.title)}` : ''}</span></span>
       <span><button class="link" data-act="mType" data-id="${p.id}">Make ${p.type === 'main' ? 'side' : 'main'}</button> · <button class="link" data-act="mEdit" data-id="${p.id}">Edit</button></span></div>
     <div class="mname">${esc(p.name)}</div>
-    ${on ? `<div class="mday"><b>${shows(p)}</b><span>/ ${p.showTarget} days shown up</span></div>
-      <div class="tail ticks"><i style="--w:${mp * 100}%"></i><s style="left:25%"></s><s style="left:50%"></s><s style="left:75%"></s></div>
-      <div class="row small"><span>This week <b>${weekShows(p)}</b> / ${p.perWeek}</span><span class="dim">day ${day} since you started</span></div>`
+    ${on ? mBody(p)
     : m ? `<div class="mday"><b>${fmtNum(m.current)}</b><span>/ ${fmtNum(m.target)} ${esc(m.unit)}</span></div>
       <div class="tail ticks"><i style="--w:${mp * 100}%"></i><s style="left:25%"></s><s style="left:50%"></s><s style="left:75%"></s></div>
       <div class="row small"><b>${Math.round(mp * 100)}%</b><span>${pace} <span class="dim">· day ${day} of ${total}</span></span></div>${spark}`
@@ -216,7 +216,7 @@ function missionCard(p) {
     ${fc ? `<p class="forecast small"><span class="dim">Needs</span> ${fmtNum(fc.need)} ${esc(m.unit)}/week <span class="dim">· recent pace</span> ${fc.rate == null ? '–' : fmtNum(fc.rate) + ' ' + esc(m.unit) + '/week'}
       ${fc.eta ? `<br><span class="${fc.late ? 'down' : 'up'}">At this pace: ${fmtDate(fc.eta)}${fc.late ? ` · ${fc.lateBy} days after the finish date` : ''}</span>` : fc.rate != null && fc.rate <= 0 ? '<br><span class="down">No forward movement in the last 4 weeks.</span>' : ''}</p>` : ''}
     ${groundLedger(p)}
-    <p class="muted small">${on ? (locked ? 'Review on' : 'Review due since') : locked ? 'Locked until' : 'Lock ended'} ${fmtDate(p.lockUntil)}${on && !locked ? '. Edit to set the next review.' : ''}</p>
+    <p class="muted small">${!dated ? (locked ? 'Review on' : 'Review due since') : locked ? 'Locked until' : 'Lock ended'} ${fmtDate(p.lockUntil)}${!dated && !locked ? '. Edit to set the next review.' : ''}</p>
     <details class="woop"><summary>Why · first step · plan</summary>
       ${p.why ? `<p><span class="dim">Why</span> ${esc(p.why)}</p>` : ''}
       ${p.first ? `<p><span class="dim">First 7 days</span> ${esc(p.first)}</p>` : ''}
@@ -226,7 +226,7 @@ function missionCard(p) {
     ${mLog === p.id ? `<div class="row"><input id="g-val" type="number" inputmode="decimal" placeholder="New total (${esc(m.unit)})" style="flex:1"><button class="btn primary" data-act="mLogSave" data-id="${p.id}">Save</button></div>`
     : stopOpen2 === p.id ? `<label>What evidence says stop?${locked ? ' (at least 20 characters; this is an early stop)' : ''}<textarea id="stop-reason" rows="2"></textarea></label>
         <div class="row"><button class="btn danger" data-act="mStopSave" data-id="${p.id}">Stop mission</button><button class="btn" data-act="mCancel">Cancel</button></div>`
-    : `<div class="row">${on ? `<button class="btn ${shown ? '' : 'primary'}" data-act="mShow" data-id="${p.id}">${shown ? '✓ Showed up today' : 'I showed up today'}</button>`
+    : `<div class="row">${on ? todayBtn(p)
         : m ? `<button class="btn primary" data-act="mLog" data-id="${p.id}">Log progress</button>` : `<button class="btn primary" data-act="mDone" data-id="${p.id}">Mark done</button>`}
         <button class="btn" data-act="mStop" data-id="${p.id}">Stop</button></div>`}
   </div>`;
@@ -235,23 +235,26 @@ function missionCard(p) {
 function missionForm() {
   const d = bDraft;
   const f = (k, label, type = 'text', ph = '', extra = '') => `<label>${label}<input data-g="${k}" type="${type}" value="${esc(d[k])}" placeholder="${esc(ph)}" ${type === 'number' ? 'inputmode="decimal"' : ''} ${extra}></label>`;
-  const days = d.until ? daysBetween(today(), d.until) : NaN, on = d.kind === 'ongoing';
+  const days = d.until ? daysBetween(today(), d.until) : NaN, on = d.kind === 'ongoing', ab = d.kind === 'abstain';
   const seg = (k, opts) => `<div class="seg">${opts.map(([v, l]) => `<button class="${d[k] === v ? 'on' : ''}" data-act="mSeg" data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div>`;
   const minD = d.id ? d.lockMin : addDays(today(), 30);
+  const kindTxt = { ongoing: 'Ongoing: never \u201cdone\u201d. You commit to showing up N days a week, and it counts the days.',
+    abstain: 'Abstain: a rule that holds every day, read from your Log. One break is a missed day, not a reset.',
+    finish: 'Finish line: complete it by a date, optionally with a number to hit.' }[d.kind] || '';
   return `<div class="card">
     <div class="eyebrow">${d.id ? 'Edit mission' : 'New mission'}</div>
     <div class="flabel">Where it sits</div>${seg('type', [['main', 'Main'], ['side', 'Side']])}
-    <div class="flabel">What kind</div>${seg('kind', [['finish', 'Finish line'], ['ongoing', 'Ongoing']])}
-    <p class="muted small">${on ? 'Ongoing: never \u201cdone\u201d. You commit to showing up, and it counts the days.' : 'Finish line: complete it by a date, optionally with a number to hit.'}</p>
-    ${f('name', 'What are you committing to?', 'text', on ? 'Build the body' : 'Launch SORTD v1')}
+    <div class="flabel">What kind</div>${seg('kind', [['finish', 'Finish line'], ['ongoing', 'Ongoing'], ['abstain', 'Abstain']])}
+    <p class="muted small">${kindTxt}</p>
+    ${f('name', 'What are you committing to?', 'text', on ? 'Build the body' : ab ? 'Dry Year' : 'Launch SORTD v1')}
     ${f('why', 'Why this, now? Who does it serve?', 'text', 'Proof that I finish what I start')}
-    ${f('first', on ? 'What does showing up mean? (the minimum)' : 'What will exist in 7 days?', 'text', on ? 'Train or walk 30 min' : 'Landing page live')}
-    ${on ? `<div class="grid3">${f('showTarget', 'Show up at least (days)', 'number', '200')}${f('perWeek', 'Days a week', 'number', '5')}</div>` : ''}
-    ${f('until', on ? 'Review on (30 days to 1 year)' : d.id ? 'Finish by (you can only move it later)' : 'Finish by (locked; 30 days to 1 year)', 'date', '', `min="${minD}" max="${addDays(today(), 365)}"`)}
+    ${f('first', on ? 'What does showing up mean? (the minimum)' : ab ? 'What will you do instead, the first 7 days?' : 'What will exist in 7 days?', 'text', on ? 'Train or walk 30 min' : ab ? 'Sparkling water at every braai' : 'Landing page live')}
+    ${f('until', on ? 'Review on (30 days to 1 year)' : d.id ? (ab ? 'Runs until (you can only move it later)' : 'Finish by (you can only move it later)') : ab ? 'Runs until (locked; 30 days to 1 year)' : 'Finish by (locked; 30 days to 1 year)', 'date', '', `min="${minD}" max="${addDays(today(), 365)}"`)}
+    ${mFormExtra(d)}
     <label>Serves which vision?<select data-g="vision"><option value="">None</option>${state.vision.items.map(x => `<option value="${x.id}" ${d.vision === x.id ? 'selected' : ''}>${esc(x.title)} · ${x.horizon}</option>`).join('')}</select></label>
-    ${on || d.id ? '' : `<div class="flabel">A number to hit (optional)</div>
+    ${on || ab || d.id ? '' : `<div class="flabel">A number to hit (optional)</div>
     <div class="grid3">${f('base', 'From', 'number', '0')}${f('target', 'To', 'number', '50000')}${f('unit', 'Unit', 'text', 'R saved')}</div>`}
-    ${!on && !d.id && d.until && !isNaN(Number(d.target)) && d.target !== '' && days >= 30 && days <= 365 ? `<p class="muted small">That's ${fmtNum(Math.abs(Number(d.target) - Number(d.base || 0)) / (days / 7))} ${esc(d.unit)} per week for ${Math.round(days / 7)} weeks. Can you sustain that on a bad week? If not, move the date now, not later.</p>` : ''}
+    ${d.kind === 'finish' && !d.id && d.until && !isNaN(Number(d.target)) && d.target !== '' && days >= 30 && days <= 365 ? `<p class="muted small">That's ${fmtNum(Math.abs(Number(d.target) - Number(d.base || 0)) / (days / 7))} ${esc(d.unit)} per week for ${Math.round(days / 7)} weeks. Can you sustain that on a bad week? If not, move the date now, not later.</p>` : ''}
     ${f('obstacle', 'Obstacle: what in ME gets in the way?', 'text', 'Impulse spending when I feel low')}
     ${f('plan', 'Plan: If [obstacle], then I will…', 'text', 'If I want to buy something, I wait 48 hours')}
     <div class="row"><button class="btn primary" data-act="mSave">${d.id ? 'Save' : 'Commit'}</button><button class="btn" data-act="bCancel">Cancel</button></div></div>`;
@@ -302,7 +305,7 @@ Object.assign(ACTIONS, {
     if (view !== 'become') { view = 'become'; window.scrollTo(0, 0); }
     bOpen = 'missions'; bEdit = 'mission';
     bDraft = { id: null, type, kind: 'finish', name: '', why: '', first: '', until: addDays(today(), Number(state.settings.lockDays) || 90), vision: b.dataset.id || '',
-      base: '', target: '', unit: '', obstacle: '', plan: '', showTarget: '200', perWeek: '5' };
+      base: '', target: '', unit: '', obstacle: '', plan: '', showTarget: '200', perWeek: '5', objectives: [], sys: [], ruleKey: '', ruleOp: '<=', ruleV: '', dTarget: '' };
     render(true);
   },
   mEdit: b => {
@@ -310,13 +313,15 @@ Object.assign(ACTIONS, {
     bOpen = 'missions'; bEdit = 'mission';
     bDraft = { id: p.id, type: p.type, kind: p.kind || 'finish', name: p.name, why: p.why || '', first: p.first || '', until: p.lockUntil, vision: p.vision || '',
       base: '', target: '', unit: '', obstacle: p.obstacle || '', plan: p.plan || '', showTarget: String(p.showTarget || 200), perWeek: String(p.perWeek || 5),
+      objectives: [...(p.objectives || [])], sys: (p.links || []).filter(l => l.role === 'systemic').map(l => l.key),
+      ruleKey: (ruleOf(p) || {}).key || '', ruleOp: (ruleOf(p) || {}).op || '<=', ruleV: ruleOf(p) ? String(ruleOf(p).v) : '', dTarget: p.target != null && isOngoing(p) ? String(p.target) : '',
       lockMin: p.kind === 'ongoing' ? addDays(today(), 1) : (p.lockUntil > today() ? p.lockUntil : addDays(today(), 1)) };
     bRender();
   },
   mSeg: b => { readMissionForm(); bDraft[b.dataset.k] = b.dataset.v; bRender(); },
   mSave: () => {
     readMissionForm();
-    const d = bDraft, days = d.until ? daysBetween(today(), d.until) : NaN, on = d.kind === 'ongoing';
+    const d = bDraft, days = d.until ? daysBetween(today(), d.until) : NaN, on = d.kind === 'ongoing', counted = on || d.kind === 'abstain';
     const others = missions().filter(p => p.id !== d.id);
     if (d.type === 'main' && others.some(p => p.type === 'main')) return alert('You already have a main mission. Make it a side one first (the link on its card), or choose Side.');
     if (d.type !== 'main' && others.filter(p => p.type !== 'main').length >= MAX_SIDE) return alert(`Up to ${MAX_SIDE} side missions. Focus beats spread.`);
@@ -324,20 +329,26 @@ Object.assign(ACTIONS, {
     if (d.id) { if (!(d.until >= d.lockMin && days <= 365)) return alert(on ? 'Pick a review date from tomorrow up to a year out.' : 'A finish date can only move later, and at most a year out.'); }
     else if (!(days >= 30 && days <= 365)) return alert(on ? 'Pick a review date 30 days to a year out.' : 'Pick a finish date 30 days to a year out. Shorter is a task; longer belongs on the Vision Board.');
     if (!d.plan.trim()) return alert('Write the if-then plan. It\'s the part that makes commitments happen (Gollwitzer).');
-    const showTarget = Math.max(1, Math.round(Number(d.showTarget) || 200)), perWeek = Math.max(1, Math.min(7, Math.round(Number(d.perWeek) || 5)));
-    const fields = { type: d.type === 'main' ? 'main' : 'side', kind: on ? 'ongoing' : 'finish', name: d.name.trim(), why: d.why.trim(), first: d.first.trim(),
-      lockUntil: d.until, vision: d.vision, obstacle: d.obstacle.trim(), plan: d.plan.trim(), showTarget, perWeek };
+    if (counted && d.ruleKey && (d.ruleV === '' || isNaN(Number(d.ruleV)))) return alert('Give the rule a value, for example drinks ≤ 0. Or pick "No metric" and check in by hand.');
+    const perWeek = Math.max(1, Math.min(7, Math.round(Number(d.perWeek) || 5)));
+    const start0 = d.id ? state.projects.find(x => x.id === d.id).start : today();
+    const target = !counted ? null : Number(d.dTarget) > 0 ? Math.round(Number(d.dTarget)) : on ? 200 : daysBetween(start0, d.until) + 1;
+    const fields = { type: d.type === 'main' ? 'main' : 'side', kind: on ? 'ongoing' : counted ? 'abstain' : 'finish', name: d.name.trim(), why: d.why.trim(), first: d.first.trim(),
+      lockUntil: d.until, vision: d.vision, obstacle: d.obstacle.trim(), plan: d.plan.trim(), perWeek, target,
+      objectives: (d.objectives || []).slice(0, 2), links: mFormLinks(d) };
+    if (on) fields.showTarget = target;
     if (d.id) {
       const p = state.projects.find(x => x.id === d.id);
-      Object.assign(p, fields); if (on && !p.shows) p.shows = [];
+      if (ruleOf(p) && !d.ruleKey || !ruleOf(p) && d.ruleKey) p.asked = true;
+      Object.assign(p, fields); if (!p.checkins) p.checkins = {}; mFlush();
       bEdit = null; bDraft = null; save(); toast('Mission updated', p.name); return bRender();
     }
     const hasM = !on && d.target !== '' && !isNaN(Number(d.target));
     const base = Number(d.base || 0);
-    state.projects.push({ id: uid(), ...fields, start: today(), status: 'active', end: '', reason: '', early: false, weekly: [], shows: [],
+    state.projects.push({ id: uid(), ...fields, start: today(), status: 'active', end: '', reason: '', early: false, weekly: [], shows: [], checkins: {}, asked: true,
       measure: hasM ? { unit: d.unit.trim(), base, target: Number(d.target), current: base, entries: [] } : null });
     bEdit = null; bDraft = null; save(); Sound.complete();
-    toast('Mission committed', on ? `Show up ${perWeek} days a week. Review on ${fmtDate(d.until)}.` : `Locked until ${fmtDate(d.until)}. Now the first 7 days.`); bRender();
+    toast('Mission committed', on ? `Show up ${perWeek} days a week. Review on ${fmtDate(d.until)}.` : counted ? `Every day until ${fmtDate(d.until)}. One break is a missed day, not a reset.` : `Locked until ${fmtDate(d.until)}. Now the first 7 days.`); bRender();
   },
   mType: b => {
     const p = state.projects.find(x => x.id === b.dataset.id), cur = mainMission();
@@ -346,16 +357,6 @@ Object.assign(ACTIONS, {
       p.type = 'side';
     } else { if (cur) cur.type = 'side'; p.type = 'main'; }   // swapping: the old main steps down to side
     save(); bRender();
-  },
-  mShow: b => {
-    const p = state.projects.find(x => x.id === b.dataset.id), t = today();
-    p.shows = p.shows || [];
-    if (p.shows.includes(t)) { p.shows = p.shows.filter(d => d !== t); save(); return render(false); }
-    p.shows.push(t); save();
-    if (shows(p) === p.showTarget) { Sound.unlock(); toast(`${p.showTarget} days · ${p.name}`, 'You hit the mark. It doesn\'t end here: set a new one under Edit.', 'gold'); }
-    else if (shows(p) % 25 === 0) { Sound.complete(); toast(`${shows(p)} days shown up`, p.name); }
-    else Sound.kept();
-    render(false);
   },
   mLog: b => { mLog = b.dataset.id; stopOpen2 = null; bRender(); $('#g-val').focus(); },
   mStop: b => { stopOpen2 = b.dataset.id; mLog = null; bRender(); },
@@ -394,7 +395,7 @@ Object.assign(ACTIONS, {
 
 function readMissionForm() { if (bEdit !== 'mission' || !bDraft) return; document.querySelectorAll('[data-g]').forEach(el => { bDraft[el.dataset.g] = el.value; }); }
 document.addEventListener('change', ev => {
-  if (bEdit === 'mission' && bDraft && ['until', 'target', 'base', 'unit', 'vision'].includes(ev.target.dataset.g)) { bDraft[ev.target.dataset.g] = ev.target.value; bRender(); }
+  if (bEdit === 'mission' && bDraft && ['until', 'target', 'base', 'unit', 'vision', 'ruleKey'].includes(ev.target.dataset.g)) { bDraft[ev.target.dataset.g] = ev.target.value; bRender(); }
 });
 document.addEventListener('input', ev => {
   const el = ev.target;

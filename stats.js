@@ -13,15 +13,15 @@ function viewStats() {
 
   const kpis = `
   <div class="kpis">
-    <div class="kpi">${scoreRing(todayS)}<span>Today</span></div>
-    <div class="kpi"><b>${w7 == null ? '–' : `<i data-count="${Math.round(w7 * 100)}">${Math.round(w7 * 100)}</i>%`}</b><span>7-day standard</span>
+    <div class="kpi">${dring(todayS ? todayS.pct : 0, `<div>${dm(todayS ? String(Math.round(todayS.pct * 100)) : '--')}<small>${todayS ? `${todayS.kept}/${todayS.of}` : 'today'}</small></div>`, todayS && todayS.pct < 0.4 ? 'bad' : '')}<span>Today</span></div>
+    <div class="kpi">${dm(w7 == null ? '--' : Math.round(w7 * 100) + '%')}<span>7-day standard</span>
       ${d7 == null ? '' : `<em class="${d7 >= 0 ? 'up' : 'down'}">${d7 >= 0 ? '▲' : '▼'} ${Math.abs(d7)} pts</em>`}</div>
-    <div class="kpi"><b data-count="${clean}">${clean}</b><span>Porn-free days</span><em class="dim">best ${c.best.clean}</em></div>
-    <div class="kpi"><b data-count="${logged}">${logged}</b><span>Days logged</span></div>
+    <div class="kpi">${dm(String(clean))}<span>Porn-free days</span><em class="dim">best ${c.best.clean}</em></div>
+    <div class="kpi">${dm(String(logged))}<span>Days logged</span></div>
   </div>`;
-  // Giving and the weekly review never lock. The deep views are earned each day (Jarvis spec 5.4).
-  if (!earned().ok) { const wk = weekStart(t); return kpis + givingSection() + lockCard('The deep stats', 'open') + weeklyCard(wk, state.weekly.find(x => x.week === wk) || {}); }
-  return kpis + givingSection() + `
+  // v3: the Dashboard is never locked. The numbers are the truth, and the truth is always open. (The Library keeps its lock.)
+  if (dashMetric && metricByKey(dashMetric)) return metricPage(metricByKey(dashMetric));
+  return kpis + metricsOverview() + givingSection() + `
 
   <div><h2 class="section">Standard kept · 7-day rolling <span class="dim">· 90 days</span></h2>
   <div class="card">${lineChart(rollingScores(90))}</div></div>
@@ -93,4 +93,149 @@ function regulationSummary() {
     <p class="dim small">Most often: ${top.map(([k, n]) => `${esc(k)} (${n})`).join(', ')}</p></div></div>`;
 }
 
-ACTIONS.goStats = () => go('stats');
+
+
+// ================= Metrics (v3) =================
+// Every metric in the registry, grouped by objective: today, 7 days, 28 days, the change on last week, the target,
+// how often you hit it, and the last 14 days as numbers. Private metrics live here and in the Log, nowhere else.
+let dashObj = '', dashMis = '', dashMetric = null, dashPage = 0;
+const TREND = new Set(['weight']);   // judge the trend, not the mirror: the 7-day average is the headline
+const WD = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+const dashMetrics = () => registry().filter(m => MEASURABLE.has(m.type) && m.status !== 'retired');
+function misKeys(p) {
+  const ks = new Set((p.links || []).map(l => l.key));
+  registry().filter(m => (p.objectives || []).includes(m.objective)).forEach(m => ks.add(m.key));
+  return ks;
+}
+const aggTxt = (m, v, n = 7) => v == null ? '–' : m.type === 'yesno' ? `${v}/${n}` : fmtMetric(m, v, true);
+// Times stack hours over minutes so they fit a phone-width cell.
+const stripVal = (m, v) => v == null ? '·' : m.type === 'time' ? fmtMetric(m, v).split(':').map(x => `<b>${x}</b>`).join('') : esc(fmtMetric(m, v));
+function deltaTxt(m, S) {
+  if (S.delta == null) return '<span class="dim">–</span>';
+  const d = S.delta, n = m.type === 'time' ? Math.round(Math.abs(d)) + 'm' : r1m(Math.abs(d));
+  return `<span class="${S.good == null ? 'dim' : S.good ? 'up' : 'down'}">${d > 0 ? '▲' : d < 0 ? '▼' : '='} ${d === 0 ? '' : n}</span>`;
+}
+function stripHTML(m, S) {
+  return `<div class="mstrip" aria-label="Last 14 days">${S.strip.map(x => `<span class="${x.hit === true ? 'ok' : x.hit === false ? 'bad' : ''} ${x.k === today() ? 'now' : ''}" title="${esc(fmtDate(x.k))}"><i>${parseKey(x.k).toLocaleDateString(undefined, { weekday: 'narrow' })}</i>${stripVal(m, x.v)}</span>`).join('')}</div>`;
+}
+function metricRow(m) {
+  const S = metricStats(m), trend = TREND.has(m.key);
+  return `<button class="mrow" data-act="dashOpen" data-k="${m.key}">
+    <span class="mr-name">${esc(m.label)}${m.private ? ' <span class="dim small">private</span>' : ''}</span>
+    <span class="mr-c mr-today ${trend ? 'dimv' : ''}" data-l="Today">${trend ? esc(fmtMetric(m, S.today)) : `<b>${esc(fmtMetric(m, S.today))}</b>`}</span>
+    <span class="mr-c ${trend ? 'trend' : ''}" data-l="${trend ? '7d avg' : '7d'}">${trend ? `<b>${aggTxt(m, S.a7)}</b>` : aggTxt(m, S.a7)}</span>
+    <span class="mr-c" data-l="28d">${aggTxt(m, S.a28, 28)}</span>
+    <span class="mr-c" data-l="Δ7d">${deltaTxt(m, S)}</span>
+    <span class="mr-c" data-l="Target">${esc(targetLabel(m)) || '<span class="dim">–</span>'}</span>
+    <span class="mr-c" data-l="Hit 28d">${S.hit == null ? '<span class="dim">–</span>' : Math.round(S.hit * 100) + '%'}</span>
+    ${stripHTML(m, S)}
+  </button>`;
+}
+function metricsOverview() {
+  const objs = state.objectives || OBJECTIVES0, ms = missions();
+  let list = dashMetrics();
+  if (dashObj) list = list.filter(m => m.objective === dashObj);
+  const mp = dashMis && ms.find(p => p.id === dashMis);
+  if (mp) { const ks = misKeys(mp); list = list.filter(m => ks.has(m.key)); }
+  const groups = objs.map(o => [o, list.filter(m => m.objective === o.id)]).filter(g => g[1].length);
+  const retired = registry().filter(m => m.status === 'retired');
+  return `<section class="mdash">
+    ${ihead(1, 'Metrics', `<span class="dim small">${list.length} of ${dashMetrics().length}</span>`)}
+    <div class="mfilters">
+      <div class="ctl"><button class="chip ${!dashObj ? 'sel' : ''}" data-act="dashObj" data-v="">All</button>${objs.map(o => `<button class="chip ${dashObj === o.id ? 'sel' : ''}" data-act="dashObj" data-v="${o.id}">${esc(o.name)}</button>`).join('')}</div>
+      ${ms.length ? `<div class="ctl"><span class="dim small">Mission</span>${ms.map(p => `<button class="chip ${dashMis === p.id ? 'sel' : ''}" data-act="dashMis" data-v="${p.id}">${esc(p.name)}</button>`).join('')}</div>` : ''}
+    </div>
+    <div class="mtable">
+      <div class="mrow mhead" aria-hidden="true"><span class="mr-name">Metric</span><span class="mr-c">Today</span><span class="mr-c">7d</span><span class="mr-c">28d</span><span class="mr-c">Δ7d</span><span class="mr-c">Target</span><span class="mr-c">Hit 28d</span><span class="mstrip-h">Last 14 days</span></div>
+      ${groups.length ? groups.map(([o, xs]) => `<div class="mgroup"><div class="eyebrow">${esc(o.name)}</div>${xs.map(metricRow).join('')}</div>`).join('')
+        : '<p class="muted">Nothing matches. Clear a filter.</p>'}
+    </div>
+    ${retired.length ? `<details class="closed"><summary>Retired · ${retired.length}</summary>${retired.map(m => `<div class="row"><span>${esc(m.label)}</span><button class="link" data-act="metricRetire" data-k="${m.key}">Restore</button></div>`).join('')}</details>` : ''}
+  </section>`;
+}
+
+// ---------- One metric ----------
+function metricChart(m) {
+  const days = lastN(90), yes = m.type === 'yesno';
+  // Yes/no plots a rolling 7-day count; everything else the value itself.
+  const vals = days.map((k, i) => yes ? (() => { const w = lastN(7, k).map(d => metricVal(m, state.days[d])); return w.some(v => v != null) ? w.filter(v => v === 1).length : null; })() : metricVal(m, state.days[k]));
+  const xs = vals.filter(v => v != null);
+  if (xs.length < 2) return '<p class="muted">Log a few days and the line appears here.</p>';
+  const tg = targetOf(m), tv = tg ? (tg.wk != null ? tg.wk : yes ? tg.v * 7 : tg.v) : null;
+  let lo = Math.min(...xs, ...(tv != null ? [tv] : [])), hi = Math.max(...xs, ...(tv != null ? [tv] : []));
+  if (hi === lo) { hi += 1; lo -= 1; }
+  const W = 300, H = 100, y = v => (H - 6 - (v - lo) / (hi - lo) * (H - 12)).toFixed(1), x = i => (i / (days.length - 1) * W).toFixed(1);
+  // One line through every logged day: a gap in logging shouldn't read as a gap in the trend (weigh-ins are weekly).
+  const segs = [vals.map((v, i) => v == null ? null : `${x(i)},${y(v)}`).filter(Boolean)];
+  const dots = vals.map((v, i) => v == null ? '' : `<circle cx="${x(i)}" cy="${y(v)}" r="1.6" class="${hitOn(m, yes ? null : v) === false ? 'bad' : ''}"/>`).join('');
+  return `<div class="row small"><span class="dim">${yes ? 'yes days in the last 7, rolling' : 'each logged day'} · 90 days${tv != null ? ' · dashed = target' : ''}</span><span class="dim">${esc(aggTxt(m, hi))} / ${esc(aggTxt(m, lo))}</span></div>
+    <svg class="line mchart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+      ${tv != null ? `<line class="ref" x1="0" x2="${W}" y1="${y(tv)}" y2="${y(tv)}"/>` : ''}
+      ${segs.map(sg => `<polyline pathLength="1" points="${sg.join(' ')}"/>`).join('')}${dots}
+    </svg>
+    <div class="row small dim"><span>${fmtDate(days[0])}</span><span>today</span></div>`;
+}
+function weekdayAvg(m) {
+  const sums = Array(7).fill(0), ns = Array(7).fill(0);
+  for (const k of lastN(91)) { const v = metricVal(m, state.days[k]); if (v == null) continue; const i = (parseKey(k).getDay() + 6) % 7; sums[i] += v; ns[i]++; }
+  const av = sums.map((s, i) => ns[i] ? s / ns[i] : null);
+  if (!av.some(v => v != null)) return '';
+  const lo = m.type === 'time' ? Math.min(...av.filter(v => v != null)) - 30 : 0;
+  const shown = av.map(v => v == null ? null : v - lo), best = m.better ? av.reduce((bi, v, i) => v == null ? bi : bi < 0 || (m.better === 'low' ? v < av[bi] : v > av[bi]) ? i : bi, -1) : -1;
+  return `<div class="card"><div class="eyebrow">By weekday <span class="dim">· 13 weeks</span></div>
+    ${dbars(shown, { h: 8, labels: WD, hi: best })}
+    <div class="mwdv small">${av.map((v, i) => `<span>${v == null ? '–' : m.type === 'yesno' ? Math.round(v * 100) + '%' : esc(fmtMetric(m, v, true))}</span>`).join('')}</div></div>`;
+}
+function bestWorst(m) {
+  if (!m.better) return '';
+  const weeks = [];
+  for (let i = 0; i < 26; i++) {
+    const end = addDays(today(), -7 * i), ks = lastN(7, end), vs = ks.map(k => metricVal(m, state.days[k])).filter(v => v != null);
+    if (vs.length < (m.type === 'yesno' ? 1 : 3)) continue;
+    weeks.push({ from: ks[0], v: m.type === 'yesno' ? vs.filter(Boolean).length : vs.reduce((a, b) => a + b, 0) / vs.length });
+  }
+  if (weeks.length < 2) return '';
+  const sorted = [...weeks].sort((a, b) => m.better === 'low' ? a.v - b.v : b.v - a.v), b = sorted[0], w = sorted[sorted.length - 1];
+  if (b.v === w.v) return '';   // a flat line has no best or worst
+  return `<div class="card mbw"><div><div class="eyebrow">Best week</div><b>${esc(aggTxt(m, b.v))}</b><span class="dim small">from ${esc(fmtDate(b.from))}</span></div>
+    <div><div class="eyebrow">Worst week</div><b>${esc(aggTxt(m, w.v))}</b><span class="dim small">from ${esc(fmtDate(w.from))}</span></div></div>`;
+}
+function metricPage(m) {
+  const S = metricStats(m), trend = TREND.has(m.key), big = trend ? S.a7 : S.today;
+  const recs = Object.keys(state.days).filter(k => metricVal(m, state.days[k]) != null).sort().reverse();
+  const pages = Math.max(1, Math.ceil(recs.length / 30)); dashPage = Math.min(dashPage, pages - 1);
+  const page = recs.slice(dashPage * 30, dashPage * 30 + 30), blk = m.status !== 'retired' ? retireBlock(m) : '';
+  const bigTxt = big == null ? '--' : m.type === 'yesno' && !trend ? (big ? 'Yes' : 'No') : fmtMetric(m, big, true);
+  return `<div class="broom-back"><button class="link back" data-act="dashOpen" data-k="">← Dashboard</button></div>
+  <section class="mpage">
+    <div class="eyebrow">${esc(objName(m.objective))}${m.private ? ' · private' : ''}</div>
+    <h2 class="btitle">${esc(m.label)}</h2>
+    <div class="mpbig">${dm(bigTxt, 'mbig')}<span class="dim small">${trend ? `7-day average · today ${esc(fmtMetric(m, S.today))}` : 'today'}${targetLabel(m) ? ` · target ${esc(targetLabel(m))}` : ''}</span></div>
+    <div class="kpis mpk">
+      <div class="kpi"><b>${esc(aggTxt(m, S.a7))}</b><span>7 days</span><em>${deltaTxt(m, S)}</em></div>
+      <div class="kpi"><b>${esc(aggTxt(m, S.a28, 28))}</b><span>28 days</span></div>
+      <div class="kpi"><b>${S.hit == null ? '–' : Math.round(S.hit * 100) + '%'}</b><span>Hit · 28 days</span></div>
+      <div class="kpi"><b>${recs.length}</b><span>Days logged</span></div>
+    </div>
+    <div class="card">${metricChart(m)}</div>
+    ${stripHTML(m, S)}
+    ${weekdayAvg(m)}
+    ${bestWorst(m)}
+    <div class="card mrecs"><div class="eyebrow">Records <span class="dim">· newest first · ${recs.length}</span></div>
+      ${page.length ? page.map(k => { const v = metricVal(m, state.days[k]), h = hitOn(m, v);
+        return `<div class="row"><span>${esc(fmtDate(k))}</span><span><b class="${h === false ? 'down' : ''}">${esc(fmtMetric(m, v))}</b> <button class="link" data-act="dashEdit" data-v="${k}">Edit</button></span></div>`; }).join('') : '<p class="muted">Nothing logged yet.</p>'}
+      ${pages > 1 ? `<div class="row small"><button class="link" data-act="dashPg" data-v="-1" ${dashPage ? '' : 'disabled'}>Newer</button><span class="dim">page ${dashPage + 1} of ${pages}</span><button class="link" data-act="dashPg" data-v="1" ${dashPage < pages - 1 ? '' : 'disabled'}>Older</button></div>` : ''}
+    </div>
+    <div class="row small"><span class="dim">${blk ? esc(blk) : m.status === 'retired' ? 'Retired: hidden from the Log, history kept.' : 'Retire hides it from the Log. History stays.'}</span>
+      ${blk ? '' : `<button class="btn" data-act="metricRetire" data-k="${m.key}">${m.status === 'retired' ? 'Restore to the Log' : 'Retire'}</button>`}</div>
+  </section>`;
+}
+
+Object.assign(ACTIONS, METRIC_ACTIONS, {
+  goStats: () => go('dashboard'),
+  dashObj: b => { dashObj = b.dataset.v; render(false); },
+  dashMis: b => { dashMis = dashMis === b.dataset.v ? '' : b.dataset.v; render(false); },
+  dashOpen: b => { dashMetric = b.dataset.k || null; dashPage = 0; render(true); window.scrollTo(0, 0); },
+  dashPg: b => { dashPage = Math.max(0, dashPage + Number(b.dataset.v)); render(false); },
+  dashEdit: b => { curDate = b.dataset.v; go('log'); },
+});

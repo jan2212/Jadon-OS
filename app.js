@@ -17,6 +17,7 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 let savedTimer;
 function save(fromSync) {
   if (!fromSync) { state.settings.syncDirty = true; schedulePush(); }
+  mFlush();
   Storage.save(state);
   const el = $('#saved');
   el.classList.add('show');
@@ -24,8 +25,8 @@ function save(fromSync) {
   savedTimer = setTimeout(() => el.classList.remove('show'), 1100);
 }
 
-const VIEWS = { home: viewHome, jarvis: viewJarvis, stronghold: viewStronghold, log: viewLog, vision: viewVision, become: viewBecome, stats: viewStats, steady: viewSteady, library: viewLibrary, settings: viewSettings };
-const ALIAS = { projects: 'become', review: 'stats', feed: 'library' };
+const VIEWS = { home: viewHome, jarvis: viewJarvis, stronghold: viewNewMe, log: viewLog, vision: viewVision, become: viewBecome, dashboard: viewStats, steady: viewSteady, library: viewLibrary, settings: viewSettings };
+const ALIAS = { projects: 'become', review: 'dashboard', stats: 'dashboard', feed: 'library' };
 
 function render(animate) {
   if (curDate > today()) curDate = today();
@@ -37,6 +38,8 @@ function render(animate) {
   m.innerHTML = VIEWS[view]();
   [...m.children].forEach((c, i) => c.style.setProperty('--i', i));
   if (animate) { m.classList.remove('enter'); void m.offsetWidth; m.classList.add('enter'); countUp(); }
+  try { lifeReveal(m); } catch (e) { /* motion is optional */ }
+  try { mAfterRender(m); } catch (e) { /* scroll position only */ }
   try { groundWarn(); } catch (e) { /* never block the screen */ }
 }
 
@@ -44,6 +47,8 @@ function go(v) {
   if (v === 'feed') libSeg = 'feed';
   if (v === 'library' && view !== 'library') libOpen = null;
   v = ALIAS[v] || v;
+  if (v === 'dashboard' && view !== 'dashboard') dashMetric = null;
+  if (v !== 'become') mPick = null;
   steadyStop();
   if (v === 'steady' && ['breathe', 'urge'].includes(sMode)) sMode = 'after';   // timers stopped; go straight to re-rating
   if (v !== view || v === 'become') bOpen = null;
@@ -142,12 +147,12 @@ function viewHome() {
   </section>
 
   <section class="hud">
-    ${[['Day', String(Object.keys(state.days).length).padStart(3, '0')], ['Today', todayS ? `${String(todayS.kept).padStart(2, '0')}/${String(todayS.of).padStart(2, '0')}` : '--/--'],
-       ['Word', (r => r ? Math.round(r.kept / r.of * 100) + '%' : '--')(wordRate())], ['Focus', focus ? AREAS.find(a => a[0] === focus)[1] : 'On track']]
-      .map(([k, v]) => `<div><span>${k}</span><b>${esc(v)}</b></div>`).join('')}
+    ${[['Day', dm(String(Object.keys(state.days).length).padStart(3, '0'))], ['Today', dm(todayS ? `${String(todayS.kept).padStart(2, '0')}/${String(todayS.of).padStart(2, '0')}` : '--/--')],
+       ['Word', dm((r => r ? Math.round(r.kept / r.of * 100) + '%' : '--')(wordRate()))], ['Focus', `<b>${esc(focus ? AREAS.find(a => a[0] === focus)[1] : 'On track')}</b>`]]
+      .map(([k, v]) => `<div><span>${k}</span>${v}</div>`).join('')}
   </section>
 
-  <section class="order">
+  <section class="order ivory">
     ${call ? `<div class="partner"><div class="eyebrow">Partner</div><p>${esc(call)}</p></div>` : ''}
     ${jarvisHomeLines()}
     <div class="eyebrow">Today's order</div>
@@ -192,13 +197,13 @@ function ring(name, s) {
     <b>${name}</b><span>${LABEL[s.level]}</span></button>`;
 }
 
-const showBtn = p => { const on = (p.shows || []).includes(today());
-  return `<button class="mshow ${on ? 'on' : ''}" data-act="mShow" data-id="${p.id}" aria-label="${on ? 'Undo: showed up today' : 'I showed up today'}">${on ? '✓' : '+'}</button>`; };
+const showBtn = p => todayBtn(p, true);
 function missionBlock(p) {
-  if (isOngoing(p)) return `<div class="mname">${esc(p.name)}</div>
-    <div class="mday"><b>${shows(p)}</b><span>/ ${p.showTarget} days shown up · this week ${weekShows(p)}/${p.perWeek}</span></div>
-    <div class="tail"><i style="--w:${missionP(p) * 100}%"></i></div>
-    <div class="row"><button class="btn ${(p.shows || []).includes(today()) ? '' : 'primary'}" data-act="mShow" data-id="${p.id}">${(p.shows || []).includes(today()) ? '✓ Showed up today' : 'I showed up today'}</button></div>`;
+  if (isOngoing(p)) { const C = mCount(p);
+    return `<div class="mname">${esc(p.name)}</div>
+    <div class="mday"><b>${C.counted}</b><span>/ ${C.target} ${p.kind === 'abstain' ? 'days held' : 'days shown up'} · this week ${C.week}/${C.weekOf}${C.run > 1 ? ` · run ${C.run}` : ''}</span></div>
+    <div class="tail"><i style="--w:${C.p * 100}%"></i></div>
+    <div class="row">${todayBtn(p)}${convPending().includes(p) ? `<button class="link" data-act="bRoomGo" data-v="missions">Count it from your Log</button>` : ''}</div>`; }
   const total = Math.max(1, daysBetween(p.start, p.lockUntil));
   const day = daysBetween(p.start, today()) + 1;
   const pct = Math.min(100, day / total * 100);
@@ -368,12 +373,12 @@ function viewLog() {
 }
 
 function sectionCard(sec, title, e) {
-  const fs = FIELDS.filter(f => f.section === sec && (!f.showIf || f.showIf(e)) && f.type !== 'text');
+  const all = activeFields().filter(f => f.section === sec), fs = all.filter(f => (!f.showIf || f.showIf(e)) && f.type !== 'text');
   const done = fs.filter(f => e[f.key] !== undefined).length;
   return `<div class="card">
     <div class="row"><h2>${title}</h2><span class="dim">${done}/${fs.length}</span></div>
     <div class="tail thin"><i style="--w:${fs.length ? done / fs.length * 100 : 0}%"></i></div>
-    ${FIELDS.filter(f => f.section === sec).map(f => fieldHTML(f, e)).join('')}</div>`;
+    ${all.map(f => fieldHTML(f, e)).join('')}</div>`;
 }
 
 const optBtn = (k, val, label, sel) =>
@@ -416,10 +421,11 @@ document.addEventListener('change', ev => {
 });
 
 function updateDay(fn) {
-  const e = { ...(state.days[curDate] || {}) };
+  const e = { ...(state.days[curDate] || {}) }, was = e.updated;
   fn(e);
-  for (const f of FIELDS) if (f.showIf && !f.showIf(e)) delete e[f.key];
+  for (const f of allFields()) if (f.showIf && !f.showIf(e)) delete e[f.key];
   e.updated = new Date().toISOString();
+  if (!e.firstAt) e.firstAt = was || e.updated;   // when this day was first logged: mission days logged 72h+ late earn no Ground
   state.days[curDate] = e;
   save();
 }
@@ -727,7 +733,7 @@ document.addEventListener('click', async ev => {
     case 'goWeekly': go('stats'); $('#weekly').scrollIntoView({ behavior: 'smooth' }); break;
 
     case 'set': {
-      const f = FIELDS.find(x => x.key === k);
+      const f = allFields().find(x => x.key === k);
       const val = f.type === 'pick' ? b.dataset.v : Number(b.dataset.v);
       const before = snapshot();
       updateDay(e => { if (e[k] === val) delete e[k]; else e[k] = val; });
@@ -853,7 +859,7 @@ document.addEventListener('input', ev => {
   if (el.id === 'd-text' && draft) draft.text = el.value;
   if (el.id === 'd-ref' && draft) draft.ref = el.value;
   if (el.dataset.k && view === 'log') {
-    const f = FIELDS.find(x => x.key === el.dataset.k);
+    const f = allFields().find(x => x.key === el.dataset.k);
     updateDay(e => {
       const v = el.value.trim();
       if (v === '') delete e[f.key];

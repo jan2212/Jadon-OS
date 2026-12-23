@@ -13,10 +13,14 @@ const SECRET = 'CHANGE-ME-to-a-long-random-string';
 //   NOTION_TASKS_DB  the ID of your tasks database           (optional)
 //   NOTION_FEED_DB   the ID of your "Jadon OS Feed" database (optional)
 // The token lives here, on Google's servers, never on your phone or GitHub.
-// ---- Jarvis (README, Jarvis section). Script properties:
-//   ANTHROPIC_API_KEY      console.anthropic.com → API keys. Set a monthly spend limit there too.
-//   JARVIS_MODEL           optional, default claude-sonnet-5-5 (Report in)
-//   JARVIS_MODEL_FAST      optional, default claude-haiku-5-5  (the short Telegram briefs)
+// ---- Jarvis (README, Jarvis section). His brain is a free Ollama model. Script properties (all optional):
+//   OLLAMA_URL             leave empty if Jarvis only runs on your laptop: the app talks to Ollama there itself.
+//                          Set it so your phone gets the brain too: https://ollama.com
+//                          (Ollama's cloud) or your own https tunnel to your laptop.
+//   OLLAMA_API_KEY         needed for https://ollama.com (ollama.com → Settings → Keys)
+//   OLLAMA_MODEL           default qwen3:4b (Report in). On ollama.com use one of its cloud models.
+//   OLLAMA_NUM_CTX         default 16384 (how much Jarvis can read at once; WHO I AM needs room)
+//   ANTHROPIC_API_KEY      paid, only used when OLLAMA_URL is empty. JARVIS_MODEL picks its model.
 //   TELEGRAM_BOT_TOKEN     from @BotFather            (optional: Telegram messages)
 //   TELEGRAM_CHAT_ME       your chat id               (optional)
 //   TELEGRAM_CHAT_WITNESS  your witness's chat id     (optional: alerts with counts and rands only)
@@ -306,7 +310,40 @@ const JARVIS_SCHEMA = {
 const CRISIS = /suicid|kill myself|end it all|end my life|want to die|wanna die|disappear forever|harm myself|hurt myself|self.?harm|no reason to live|better off dead|can'?t go on/i;
 const SAFE_REPLY = "I'm stopping everything else. You matter more than any of this. Right now, call or message someone you trust and tell them how you're doing. If you're in danger, call SADAG on 0800 567 567 (24 hours) or 112.";
 
-// One call to Claude. Returns the text ('' if Claude declined). Optional extras are dropped and retried if the API rejects them.
+// ---- The brain. Ollama if OLLAMA_URL is set, otherwise Claude if a key is set, otherwise none (the app may use
+// Ollama on your laptop instead: see op 'prepare' / 'apply' in jarvis()).
+const brainName = () => prop('OLLAMA_URL') ? 'ollama' : prop('ANTHROPIC_API_KEY') ? 'claude' : '';
+function llm(system, messages, opts) {
+  if (prop('OLLAMA_URL')) return ollama(system, messages, opts);
+  if (prop('ANTHROPIC_API_KEY')) return claude(system, messages, opts);
+  throw new Error('NO_BRAIN');
+}
+const sysText = system => Array.isArray(system) ? system.map(b => b.text).join('\n\n') : String(system || '');
+const stripThink = t => String(t || '').replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+const ollamaModel = () => prop('OLLAMA_MODEL') || 'qwen3:4b';
+// The request Ollama's /api/chat expects. The app builds the same one when it talks to Ollama on your laptop.
+function ollamaBody(model, system, messages, opts) {
+  opts = opts || {};
+  const b = { model: model, stream: false, think: false, keep_alive: '30m',
+    messages: [{ role: 'system', content: sysText(system) }].concat(messages),
+    options: { num_ctx: Number(prop('OLLAMA_NUM_CTX')) || 16384, temperature: 0.6 } };
+  if (opts.schema) b.format = opts.schema;
+  return b;
+}
+function ollama(system, messages, opts) {
+  opts = opts || {};
+  const url = String(prop('OLLAMA_URL')).replace(/\/+$/, ''), key = prop('OLLAMA_API_KEY');
+  const body = ollamaBody(ollamaModel(), system, messages, opts);
+  const send = b => UrlFetchApp.fetch(url + '/api/chat', { method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+    headers: key ? { Authorization: 'Bearer ' + key } : {}, payload: JSON.stringify(b) });
+  let r = send(body);
+  if (r.getResponseCode() === 400 && /think/i.test(r.getContentText())) { delete body.think; r = send(body); }   // models that can't think
+  if (r.getResponseCode() !== 200) throw new Error('Ollama: ' + r.getResponseCode() + ' ' + r.getContentText().slice(0, 300));
+  const j = JSON.parse(r.getContentText());
+  return stripThink(j.message && j.message.content);
+}
+
+// One call to Claude (optional, paid). Returns the text ('' if Claude declined). Optional extras are dropped and retried if the API rejects them.
 function claude(system, messages, opts) {
   opts = opts || {};
   const key = prop('ANTHROPIC_API_KEY');
@@ -408,15 +445,8 @@ function clampDeadline(iso) {
   return Math.min(now + 864e5, Math.max(now + 15 * 60e3, t));
 }
 
-function jarvis(body) {
-  // 1. Let time pass, then answer straight away if he's locked out (a message about his safety always gets through).
-  let st = jvClock(jvLoad()); jvSave(st);
-  if (body.op === 'state') return jvOut(st);
-  const msg = String(body.message || '').slice(0, 2000), crisis = CRISIS.test(msg);
-  if (st.lockedUntil && Date.now() < st.lockedUntil && !crisis)
-    return jvOut(st, { reply: "I'm not talking plans right now. You know what's outstanding: " + (st.open ? st.open.action : 'your word') + '. Go do it.' });
-
-  // 2. Ask Claude. WHO I AM is stable, so it's cached; STATE changes every time.
+// What Jarvis needs to answer: the rules + WHO I AM (stable, first, so it's cached) and STATE (changes every time).
+function jvPrompt(body, st, msg, crisis) {
   const today = dayKey(), excusesToday = st.excDay === today ? st.exc : 0;
   const state = { now: nowIso(), today: body.today, last14: body.last14, missions: body.missions, targets: body.targets,
     open: st.open ? { action: st.open.action, deadline: Utilities.formatDate(new Date(st.open.deadline), tz(), "yyyy-MM-dd'T'HH:mm:ssXXX"), overdue: !!st.open.overdue } : null,
@@ -427,13 +457,50 @@ function jarvis(body) {
     { type: 'text', text: '=== STATE ===\n' + JSON.stringify(state) },
   ];
   const history = (body.history || []).slice(-8).map(m => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.content || '').slice(0, 2000) }));
-  const text = claude(system, history.concat([{ role: 'user', content: msg }]), { schema: JARVIS_SCHEMA });
-  const res = text ? parseJarvis(text) : { reply: crisis ? SAFE_REPLY : "I can't answer that one. Tell me plainly what you did today.", excuse: false, actedOnOpen: null, action: null, safety: crisis };
+  return { system: system, messages: history.concat([{ role: 'user', content: msg }]) };
+}
 
-  // 3. Apply the rules (spec 5.1) to fresh state, log the talk, answer.
+// ops: 'state' (patience, commitment, lockout) · a message (the server's brain answers) ·
+//      'prepare' + 'apply' (Ollama on your laptop answers: the app fetches the prompt, asks Ollama, sends the answer back).
+// Either way the rules below run here, on the server, so they can't be skipped.
+function jarvis(body) {
+  // 1. Let time pass, then answer straight away if he's locked out (a message about his safety always gets through).
+  let st = jvClock(jvLoad()); jvSave(st);
+  if (body.op === 'state') return jvOut(st, { brain: brainName() });
+  if (body.op === 'apply') {
+    const p = st.pending;
+    if (!p || p.id !== body.pending || Date.now() - p.at > 15 * 60e3) return jvOut(st, { stale: true, reply: 'That answer came too late. Send your message again.' });
+    st.pending = null; jvSave(st);
+    return jvFinish(p.msg, p.crisis, body.reply ? parseJarvis(stripThink(body.reply)) : null);
+  }
+  const msg = String(body.message || '').slice(0, 2000), crisis = CRISIS.test(msg);
+  if (st.lockedUntil && Date.now() < st.lockedUntil && !crisis)
+    return jvOut(st, { reply: "I'm not talking plans right now. You know what's outstanding: " + (st.open ? st.open.action : 'your word') + '. Go do it.' });
+
+  // 2. The brain.
+  const pr = jvPrompt(body, st, msg, crisis);
+  if (body.op === 'prepare') {
+    st.pending = { id: Utilities.getUuid(), msg: msg, crisis: crisis, at: Date.now() }; jvSave(st);
+    return jvOut(st, { pending: st.pending.id, prompt: { system: sysText(pr.system), messages: pr.messages, schema: JARVIS_SCHEMA } });
+  }
+  let text = '';
+  try { text = llm(pr.system, pr.messages, { schema: JARVIS_SCHEMA }); }
+  catch (e) {
+    if (crisis) return jvFinish(msg, crisis, null);   // the safe reply never depends on a model
+    if (e.message === 'NO_BRAIN') return jvOut(st, { nobrain: true });
+    throw e;
+  }
+  return jvFinish(msg, crisis, text ? parseJarvis(text) : null);
+}
+
+// 3. Apply the rules (spec 5.1) to fresh state, log the talk, answer.
+function jvFinish(msg, crisis, res) {
+  const today = dayKey();
+  res = res || { reply: crisis ? SAFE_REPLY : "I can't answer that one. Tell me plainly what you did today.", excuse: false, actedOnOpen: null, action: null, safety: crisis };
+  if (crisis && !res.reply) res.reply = SAFE_REPLY;
   const lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
-    st = jvClock(jvLoad());
+    const st = jvClock(jvLoad());
     let prefix = '', done = false;
     const safety = !!res.safety || crisis;
     if (safety) st.talk = 0;   // never punished, never locked out
@@ -510,23 +577,6 @@ function ledgerNow(s) {
 }
 function once(st, key, fn) { st.sent = st.sent || []; if (st.sent.indexOf(key) >= 0) return; if (fn() !== false) st.sent = st.sent.concat([key]).slice(-120); }
 
-// 06:00. Three lines from the fast model: who you are today, one thing per mission, anything owed.
-function morningBrief() {
-  const s = readState(); if (!s) return;
-  const st = jvClock(jvLoad()); jvSave(st);
-  const y = s.days[addDay(dayKey(), -1)] || {}, L = ledgerNow(s);
-  const facts = { yesterday: { logged: logged(y), gym: y.gym, gymQ: y.gymQ, protein: y.protein, drinks: y.drinks, cigs: y.cigs, llmMin: y.llmMin, llmDid: y.llmDid,
-      boundaryKept: y.porn === 0 ? true : y.porn === 1 ? false : null, word: y.promise ? { promise: y.promise, kept: y.kept } : null, morale: y.morale, output: y.output },
-    missions: (s.projects || []).filter(p => p.status === 'active').map(p => p.name), drift: driftOf(s),
-    owedToGiving: L.owed, overdueToGiving: L.overdue, openCommitment: st.open ? st.open.action : null, lockedOut: !!st.lockedUntil };
-  const system = 'You write ' + jvName(s) + '\'s 06:00 brief from Jarvis, his mentor. It goes to his phone lock screen.\n' +
-    'Exactly 3 short lines, plain text, no markdown, no greeting:\n1. Who he is today (identity from WHO I AM, one sentence).\n' +
-    '2. The one concrete thing for each mission today (Body, and LLM).\n3. Money owed to Giving or the open commitment; if neither, "Nothing owed. Keep it that way."\n' +
-    'Plain, direct, no hype. It shows on a lock screen: never mention porn, sex, lust, therapy or anything private from WHO I AM. Say "your boundary" if you must.\n\n=== WHO I AM ===\n' + whoIAm();
-  const text = claude(system, [{ role: 'user', content: JSON.stringify(facts) }], { fast: true, maxTokens: 2000 });
-  if (text) tgMe(text.trim());
-}
-
 // 21:00, the danger window. No model needed.
 function eveningCheck() {
   const s = readState(); if (!s) return;
@@ -571,24 +621,25 @@ function nightlyRules() {
 
 // Run once from the editor to install the schedule. Only Jarvis's own triggers are replaced.
 function installJarvisTriggers() {
-  const mine = ['morningBrief', 'eveningCheck', 'silenceAlarm', 'nightlyRules'];
+  const mine = ['morningBrief', 'eveningCheck', 'silenceAlarm', 'nightlyRules'];   // morningBrief: retired, its old trigger is removed here
   ScriptApp.getProjectTriggers().filter(t => mine.indexOf(t.getHandlerFunction()) >= 0).forEach(t => ScriptApp.deleteTrigger(t));
-  ScriptApp.newTrigger('morningBrief').timeBased().everyDays(1).atHour(6).create();
   ScriptApp.newTrigger('eveningCheck').timeBased().everyDays(1).atHour(21).create();
   ScriptApp.newTrigger('silenceAlarm').timeBased().everyDays(1).atHour(10).create();
   ScriptApp.newTrigger('nightlyRules').timeBased().everyDays(1).atHour(23).create();
   Logger.log('Installed. Time zone is ' + tz() + ' (should be Africa/Johannesburg: Project Settings).');
 }
 
-// Pick "testJarvis" in the function menu, press Run, then read the Execution log. Uses a few cents of API credit.
+// Pick "testJarvis" in the function menu, press Run, then read the Execution log.
 function testJarvis() {
-  const k = prop('ANTHROPIC_API_KEY');
-  Logger.log(k ? 'API key found (' + k.length + ' characters).' : 'NO KEY: add ANTHROPIC_API_KEY in Script properties.');
+  const b = brainName();
+  Logger.log(b === 'ollama' ? 'Brain: Ollama at ' + prop('OLLAMA_URL') + ', model ' + ollamaModel() + '.'
+    : b === 'claude' ? 'Brain: Claude (paid).' : 'No server brain. Fine if Jarvis runs on your laptop with Ollama. Set OLLAMA_URL for the phone.');
   const w = whoIAm();
   Logger.log(w ? 'WhoIAm tab found: ' + w.length + ' characters.' : 'NO WhoIAm: make a tab called WhoIAm and paste WHO_I_AM.md into cell A1.');
   Logger.log('Time zone: ' + tz());
-  try { const t = claude('You are a test. Reply with the single word: ready.', [{ role: 'user', content: 'Test.' }], { fast: true, maxTokens: 500 }); Logger.log('Claude (fast) says: ' + t); }
-  catch (e) { Logger.log('Claude failed: ' + e.message); }
+  if (!b) return;
+  try { const t = llm('You are a test. Reply with the single word: ready.', [{ role: 'user', content: 'Test.' }], { fast: true, maxTokens: 500 }); Logger.log('The brain says: ' + t); }
+  catch (e) { Logger.log('The brain failed: ' + e.message); }
 }
 
 // Pick "testTelegram", press Run. Sends a test to you (and says whether your witness is set up, without messaging them).

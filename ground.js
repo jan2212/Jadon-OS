@@ -5,13 +5,14 @@
 
 const GROUND = {
   // gains
-  show:     { pts: 10,  why: 'Showed up' },                 // ongoing mission, per day shown up
+  show:     { pts: 10,  why: 'Showed up' },                 // ongoing/abstain mission, per day counted on time (late entries earn nothing)
   output:   { pts: 10,  why: 'Strong output day' },         // finish mission: output 4-5 in the evening log
   progress: { pts: 10,  why: 'Logged progress' },           // finish mission: moved the number that day
   word:     { pts: 5,   why: 'Kept your word' },
   ship:     { pts: 30,  why: 'Shipped' },
   declare:  { pts: 5,   why: 'Declared the truth' },        // stronghold: morning practice done
   moved:    { pts: 5,   why: 'Acted before ready' },        // stronghold: caught it and moved
+  held:     { pts: 5,   why: 'Held a boundary' },           // New Me → Boundaries: at least one held that day
   // losses
   porn:     { pts: -30, why: 'Porn' },
   broke:    { pts: -15, why: 'Broke your word' },
@@ -19,6 +20,7 @@ const GROUND = {
   late:     { pts: -5,  why: 'Slept in' },
   scroll:   { pts: -10, why: 'Doomscrolled past your limit' },
   missShow: { pts: -15, why: 'Missed a show-up day' },      // per day short of your days-a-week
+  slip:     { pts: -15, why: 'Broke the rule' },            // abstain mission: a missed day
   missShip: { pts: -40, why: 'Nothing shipped all week' },
 };
 const PTS_PER_DAY = 10;   // a mission's 100% = its length in days × this
@@ -27,9 +29,10 @@ function groundStart() {
   if (!state.settings.groundStart) { state.settings.groundStart = today(); Storage.save(state); }
   return state.settings.groundStart;
 }
-const gTarget = p => isOngoing(p) ? (p.showTarget || 200) * PTS_PER_DAY : Math.max(1, daysBetween(p.start, p.lockUntil)) * PTS_PER_DAY;
-const gExpected = p => isOngoing(p)
-  ? Math.min(1, daysBetween(p.start, today()) / 7 * (p.perWeek || 5) / (p.showTarget || 200))
+const gTarget = p => isOngoing(p) ? mCount(p).target * PTS_PER_DAY : Math.max(1, daysBetween(p.start, p.lockUntil)) * PTS_PER_DAY;
+const gExpected = p => p.kind === 'ongoing'
+  ? Math.min(1, daysBetween(p.start, today()) / 7 * (p.perWeek || 5) / mCount(p).target)
+  : p.kind === 'abstain' ? Math.min(1, daysBetween(p.start, today()) / mCount(p).target)
   : Math.min(1, Math.max(0, daysBetween(p.start, today()) / Math.max(1, daysBetween(p.start, p.lockUntil))));
 
 // Events that hit every mission (your vices, your word, shipping, logging).
@@ -44,6 +47,7 @@ function globalEvents(from) {
     if (e.kept === 1) ev(d, 'word'); else if (e.kept === 0) ev(d, 'broke');
     if (shAmDone(e)) ev(d, 'declare');
     if ((e.shInt || []).some(x => x.moved === 1)) ev(d, 'moved');
+    if ((e.bdReps || []).some(x => bdKind(x.kind)[2] === 1)) ev(d, 'held');
     const late = wakeLateMin(e, s); if (late != null && late > CFG.sleep.sleptInAfterMin) ev(d, 'late');
     if (e.scrollMin != null && s.scrollLimit && e.scrollMin > Number(s.scrollLimit)) ev(d, 'scroll');
   }
@@ -58,11 +62,15 @@ function missionEvents(p, from) {
   const t = today(), out = [];
   const ev = (date, k, n = 1) => out.push({ date, k, pts: GROUND[k].pts * n, why: GROUND[k].why + (n > 1 ? ` ×${n}` : ''), pid: p.id });
   if (isOngoing(p)) {
-    const sh = new Set(p.shows || []);
-    for (const d of sh) if (d >= from) ev(d, 'show');
-    for (let wk = weekStart(from); addDays(wk, 7) <= t; wk = addDays(wk, 7)) {
+    // Day status from missions.js: check-ins, else the rule read off the Log. Late days count, but earn no Ground.
+    const C = mCount(p), done = new Set(C.days.filter(x => x.s === 'done').map(x => x.d));
+    for (const x of C.days) if (x.d >= from) {
+      if (x.s === 'done' && !x.late) ev(x.d, 'show');
+      if (x.s === 'missed' && p.kind === 'abstain') ev(x.d, 'slip');
+    }
+    if (p.kind === 'ongoing') for (let wk = weekStart(from); addDays(wk, 7) <= t; wk = addDays(wk, 7)) {
       const a = wk < from ? from : wk, days = daysBetween(a, addDays(wk, 7));
-      const need = Math.ceil((p.perWeek || 5) * days / 7), got = [...sh].filter(d => d >= a && d < addDays(wk, 7)).length;
+      const need = Math.ceil((p.perWeek || 5) * days / 7), got = [...done].filter(d => d >= a && d < addDays(wk, 7)).length;
       if (got < need) ev(addDays(wk, 6), 'missShow', need - got);
     }
   } else {
@@ -76,7 +84,7 @@ function missionEvents(p, from) {
 function ground(p) {
   const g0s = groundStart(), from = p.start > g0s ? p.start : g0s, target = gTarget(p);
   // What you'd already built before Ground existed counts as your starting point.
-  const start = from === p.start ? 0 : Math.round(isOngoing(p) ? (p.shows || []).filter(d => d < from).length * PTS_PER_DAY
+  const start = from === p.start ? 0 : Math.round(isOngoing(p) ? mCount(p).days.filter(x => x.d < from && x.s === 'done').length * PTS_PER_DAY
     : Math.min(1, daysBetween(p.start, from) / Math.max(1, daysBetween(p.start, p.lockUntil))) * target);
   const events = [...globalEvents(from), ...missionEvents(p, from)].sort((a, b) => a.date.localeCompare(b.date) || b.pts - a.pts);
   let pts = start;

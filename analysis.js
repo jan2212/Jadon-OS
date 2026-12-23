@@ -43,7 +43,7 @@ function derived(e, s) {
 }
 
 // ---------- Small helpers ----------
-const isLogged = e => !!e && FIELDS.some(f => e[f.key] !== undefined);
+const isLogged = e => !!e && allFields().some(f => e[f.key] !== undefined);
 const nums = a => a.filter(v => typeof v === 'number' && !isNaN(v));
 const avg = a => { const x = nums(a); return x.length ? x.reduce((p, c) => p + c, 0) / x.length : null; };
 const r1 = v => v == null ? '–' : (Math.round(v * 10) / 10).toString();

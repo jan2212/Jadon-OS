@@ -82,7 +82,8 @@ function givingSection() {
   const recent = Object.values(state.ledger.misses).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 14);
   return `<div><h2 class="section">Giving <span class="dim">· ${rands(s.missAmt || 50)} a miss, to church</span></h2>
   <div class="card">
-    <div class="stats giving"><div><b class="${g.overdue ? 'down' : ''}">${rands(g.owed)}</b>owed</div><div><b>${rands(g.aside)}</b>set aside</div><div><b>${rands(g.given)}</b>given</div></div>
+    ${ihead(1, 'Church ledger', g.overdue ? pill('Overdue', 'warn') : g.owed ? pill('Owed', 'live') : pill('Clear', 'ok'))}
+    <div class="stats giving"><div>${dm('R' + Math.round(g.owed), g.overdue ? 'down' : '')}owed</div><div>${dm('R' + Math.round(g.aside))}set aside</div><div>${dm('R' + Math.round(g.given))}given</div></div>
     ${g.overdue ? `<p class="down small">${rands(g.overdue)} is past 48 hours. Move it into Giving today.</p>` : ''}
     <div class="row">${g.owed ? `<button class="btn primary" data-act="gvAside">I've set aside ${rands(g.owed)}</button>` : ''}
       ${g.aside ? `<button class="btn" data-act="gvGiven">${rands(g.aside)} has gone to church</button>` : ''}</div>
@@ -98,7 +99,20 @@ const fmtShort = k => parseKey(k).toLocaleDateString(undefined, { day: 'numeric'
 function jarvisSettings() {
   const s = state.settings, lk = rulesLocked(), dis = lk ? 'disabled' : '';
   const tog = (k, label) => `<button class="toggle ${s[k] ? 'on' : ''}" data-act="sToggle" data-k="${k}"><span>${label}</span><i></i></button>`;
-  return `<div><h2 class="section">Jarvis <span class="dim">· consequences</span></h2>
+  const b = s.jarvisBrain || 'auto';
+  return `<div><h2 class="section">Jarvis <span class="dim">· brain</span></h2>
+  <div class="card">
+    <div class="flabel">Where his brain runs <span class="dim">· free, Ollama</span></div>
+    <div class="ctl">${[['auto', 'Auto'], ['local', 'This computer'], ['server', 'Server']].map(([k, l]) =>
+      `<button class="chip ${b === k ? 'sel' : ''}" data-act="jvBrain" data-v="${k}">${l}</button>`).join('')}</div>
+    <div class="grid2">
+      <label>Ollama address<input type="text" data-s="ollamaUrl" value="${esc(s.ollamaUrl)}" placeholder="http://localhost:11434"></label>
+      <label>Model<input type="text" data-s="ollamaModel" value="${esc(s.ollamaModel)}" placeholder="qwen3:4b"></label>
+    </div>
+    <div class="jvbrain"><button class="btn" data-act="olTest">Test Ollama</button><span id="olRes">${olSeen.at ? olStatus() : ''}</span></div>
+    <p class="dim small">Auto uses Ollama on this computer when it's running, and the server's brain everywhere else.</p>
+  </div></div>
+  <div><h2 class="section">Jarvis <span class="dim">· consequences</span></h2>
   <div class="card">
     ${tog('jarvisVoice', 'Speak Jarvis\'s replies')}
     <label>Amount per miss (R)<input type="number" inputmode="numeric" min="0" data-s="missAmt" value="${esc(s.missAmt)}" ${dis}></label>
@@ -118,7 +132,18 @@ function jarvisSettings() {
   </div></div>`;
 }
 
+// Ollama on this computer: running? which models? is the chosen one there?
+function olStatus() {
+  if (!olSeen.ok) return pill(olSeen.err === 'timeout' ? 'Not answering' : 'Not reachable', 'warn');
+  const has = olSeen.models.includes(olModel()) || olSeen.models.includes(olModel() + ':latest');
+  return `${pill('Online', 'ok')} ${has ? pill(olModel(), 'ok') : pill(`ollama pull ${olModel()}`, 'warn')}
+    ${olSeen.models.filter(m => m !== olModel()).slice(0, 6).map(m => `<button class="chip" data-act="olPick" data-v="${esc(m)}">${esc(m)}</button>`).join('')}`;
+}
+
 Object.assign(ACTIONS, {
+  jvBrain: b => { state.settings.jarvisBrain = b.dataset.v; olSeen.at = 0; save(); render(false); },
+  olPick: b => { state.settings.ollamaModel = b.dataset.v; save(); render(false); },
+  olTest: async () => { const el = $('#olRes'); if (el) el.innerHTML = pill('Checking', 'live'); await olTags(true); render(false); },
   gvAside: () => {
     const g = ledger();
     if (!g.owed || !confirm(`Is ${rands(g.owed)} actually in your Giving account now?`)) return;

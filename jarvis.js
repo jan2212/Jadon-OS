@@ -25,12 +25,19 @@ function dueText(ms) {
   const d = ms - Date.now(), m = Math.round(Math.abs(d) / 60000), h = Math.floor(m / 60), txt = h ? `${h}h ${String(m % 60).padStart(2, '0')}m` : `${m} min`;
   return d >= 0 ? `${txt} left` : `overdue by ${txt}`;
 }
+// Which brain will answer: Ollama here, the server's, or none yet.
+function brainPill() {
+  const m = state.settings.jarvisBrain || 'auto';
+  if (m !== 'server' && (m === 'local' || olSeen.ok)) return pill('Ollama · here', 'ok');
+  return jvServerBrain === 'ollama' ? pill('Ollama · server', 'ok') : jvServerBrain === 'claude' ? pill('Claude · server', 'ok')
+    : jvServerBrain === '' ? pill('No brain', 'warn') : '';
+}
 const patMarks = n => [0, 1, 2].map(i => `<i class="${i < n ? 'on' : ''}"></i>`).join('');
 
 // Today's work, which earns the Library and the deep stats: your word is set, and one mission action is done.
 function earned() {
   const t = today(), word = !!(state.days[t] && state.days[t].promise), ms = missions();
-  const acted = ms.some(p => isOngoing(p) ? (p.shows || []).includes(t) : ((p.measure && p.measure.entries) || []).some(x => x.date === t));
+  const acted = ms.some(p => isOngoing(p) ? missionDay(p, t) === 'done' : ((p.measure && p.measure.entries) || []).some(x => x.date === t));
   return { ok: word && acted, word, acted, ms: ms.length };
 }
 function lockCard(what, verb = 'opens') {
@@ -80,8 +87,10 @@ function jvPayload(message) {
   return {
     message, history: hist,
     today: jvDay(t) || { date: t }, last14: lastN(14).map(jvDay).filter(Boolean),
-    missions: missions().map(p => ({ name: p.name, type: p.type, kind: isOngoing(p) ? 'ongoing' : 'finish', why: p.why || '',
-      perWeek: p.perWeek, shownThisWeek: isOngoing(p) ? weekShows(p) : undefined, actedToday: isOngoing(p) ? (p.shows || []).includes(t) : undefined })),
+    missions: missions().map(p => ({ name: p.name, type: p.type, kind: p.kind || 'finish', why: p.why || '',
+      perWeek: p.perWeek, shownThisWeek: isOngoing(p) ? weekShows(p) : undefined, actedToday: isOngoing(p) ? missionDay(p, t) === 'done' : undefined,
+      counted: isOngoing(p) ? mCount(p).counted : undefined, target: isOngoing(p) ? mCount(p).target : undefined,
+      rule: ruleOf(p) && !(metricByKey(ruleOf(p).key) || {}).private ? ruleTxt(ruleOf(p)) : undefined })),
     ledgerOwed: g.owed, ledgerOverdue: g.overdue, drift: drift(state), earnedToday: earned().ok,
     firstToday: !talk.some(m => m.role === 'user' && dkey(new Date(m.at)) === t),
     targets: { gymPerWeek: state.settings.gymPerWeek, llmHoursPerWeek: state.settings.llmHours },
@@ -104,15 +113,16 @@ function talkView() {
   const J = jv(), o = J.open, dr = drift(state), connected = !!(state.settings.sheetUrl && state.settings.sheetSecret);
   const msgs = J.talk.slice(-16);
   return `<section class="jvhead">
-    <div class="eyebrow">Jarvis <span class="pat" title="Patience">${patMarks(J.patience)}</span> <span class="dim">patience</span></div>
+    ${watermark('JARVIS')}
+    <div class="eyebrow">Jarvis <span class="jvpat ${J.patience <= 1 ? 'low' : ''}" title="Patience ${J.patience} of 3">${patMarks(J.patience)}</span> ${brainPill()}</div>
     <h1 class="headline"><span style="--w:0">Report</span> <span style="--w:1" class="tone">in.</span></h1>
-    <p class="muted">What you did, what you didn't, what's in the way. Plainly. To talk, tap the mic on your keyboard.</p>
+    <p class="dim small">Plainly. Tap the mic on your keyboard to talk.</p>
   </section>
   ${!connected ? `<div class="card"><p>Jarvis needs your Apps Script connection.</p><p class="muted">Settings → Connection, then the Jarvis steps in the README (API key, WHO I AM in the Sheet).</p></div>` : ''}
   ${jvLocked() ? `<div class="card jvlock"><div class="eyebrow">Locked out</div><p>No plans, no talk until ${hhmm(J.lockedUntil)}. Only the outstanding action.</p>
     <p class="dim small">Steady and the Log stay open. If you're not safe, say so here: that always gets through.</p></div>` : ''}
-  ${o && !o.done ? `<div class="card jvopen ${o.deadline < Date.now() ? 'over' : ''}">
-    <div class="eyebrow">Open commitment</div><p class="big">${esc(o.action)}</p>
+  ${o && !o.done ? `<div class="card jvopen ivory ${o.deadline < Date.now() ? 'over' : ''}">
+    <div class="eyebrow">Open commitment ${o.deadline < Date.now() ? pill('Overdue', 'warn') : pill('Live', 'live')}</div><p class="big">${esc(o.action)}</p>
     <div class="row"><span class="${o.deadline < Date.now() ? 'down' : 'dim'}">Due ${hhmm(o.deadline)} · <span data-due="${o.deadline}">${dueText(o.deadline)}</span></span>
     <button class="btn primary" data-act="jvDone" ${jvBusy ? 'disabled' : ''}>I did it</button></div></div>` : ''}
   ${dr && dr.level ? `<div class="jvline down">${dr.level === 'hard' ? 'Hard drift' : 'Drift'}: ${esc(dr.signals.join(', '))}.</div>` : ''}
@@ -145,8 +155,12 @@ function bodyCoach() {
     : `7-day average <b>${r1(now)} kg</b>, ${now <= then ? `down ${r1(then - now)}` : `up ${r1(now - then)}`} kg on 4 weeks ago.`;
   return `<section class="jvhead"><div class="eyebrow">Mission · Body</div>
     <h1 class="headline"><span style="--w:0">Trend,</span> <span style="--w:1" class="tone">not mirror.</span></h1>
-    <p class="muted">Progress is the last four weeks, never how you look today. When effort slips, refine the strategy (lighter session, simpler meals, earlier bed). Never drop the goal.</p></section>
-  <div class="card"><p>${trend}</p></div>
+    <p class="dim small">Effort slips? Refine the strategy. Never drop the goal.</p></section>
+  <div class="icard">${ihead(1, 'Weight · 28 days', now != null && then != null ? pill(now <= then ? 'Trending down' : 'Trending up', now <= then ? 'ok' : 'warn') : '')}
+    ${dline(lastN(28).map(k => { const v = (state.days[k] || {}).weight; return v ? Number(v) : null; }), { avg: now })}
+    <p>${trend}</p></div>
+  <div class="icard">${ihead(2, 'Gym · 4 weeks', pill(`${rows[3].gym}/${s.gymPerWeek || 4} this week`, rows[3].gym >= (s.gymPerWeek || 4) ? 'ok' : 'live'))}
+    ${dbars(rows.map(r => r.gym), { max: Math.max(s.gymPerWeek || 4, ...rows.map(r => r.gym)), h: 7, labels: rows.map(r => fmtShort(r.wk)), hi: 3 })}</div>
   <div class="card"><table class="jvtab"><tr><th>Week of</th><th>Gym</th><th>Quality</th><th>Protein</th><th>Drinks</th><th>Cigs</th></tr>
     ${rows.map(r => `<tr class="${r.current ? 'cur' : ''}"><td>${fmtShort(r.wk)}</td><td class="${r.gym >= (s.gymPerWeek || 4) ? 'up' : ''}">${r.gym}/${s.gymPerWeek || 4}</td>
       <td>${r1(r.gymQ)}</td><td>${r.protein}/7</td><td class="${r.drinks ? 'down' : ''}">${r.drinks}</td><td class="${r.cigs ? 'down' : ''}">${r.cigs}</td></tr>`).join('')}</table>
@@ -161,10 +175,10 @@ function buildCoach() {
   const did = Object.keys(state.days).sort().reverse().map(k => ({ k, t: state.days[k].llmDid, m: state.days[k].llmMin })).filter(x => x.t).slice(0, 8);
   return `<section class="jvhead"><div class="eyebrow">Mission · LLM</div>
     <h1 class="headline"><span style="--w:0">Stay with</span> <span style="--w:1" class="tone">the hard part.</span></h1>
-    <p class="muted">Feeling dumb is the price of entry. When you're stuck: extend the timeline, keep the goal. Smaller step, same direction.</p></section>
-  <div class="card"><div class="eyebrow">Hands-on minutes <span class="dim">· target ${goal} a week</span></div>
-    ${rows.map(r => `<div class="row small"><span class="${r.current ? '' : 'dim'}">Week of ${fmtShort(r.wk)}</span><span><b>${r.llm}</b> <span class="dim">min</span></span></div>
-      <div class="gbar"><i style="--w:${Math.min(100, r.llm / goal * 100)}%"></i></div>`).join('')}</div>
+    <p class="dim small">Stuck? Extend the timeline, keep the goal. Smaller step, same direction.</p></section>
+  <div class="icard">${ihead(1, 'Hands-on minutes', pill(`target ${goal}/wk`, rows[3].llm >= goal ? 'ok' : 'live'))}
+    <div class="bignum">${dm(String(rows[3].llm))}<span class="dim small">min this week</span></div>
+    ${dbars(rows.map(r => r.llm), { max: Math.max(goal, ...rows.map(r => r.llm)), h: 8, labels: rows.map(r => fmtShort(r.wk)), hi: 3 })}</div>
   <div class="card"><div class="eyebrow">The route <span class="dim">· edit it, it's not gospel</span></div>
     <ol class="mslist">${ms.map(m => `<li class="${m.done ? 'done' : m === cur ? 'cur' : ''}">
       <button class="tick ${m.done ? 'on' : ''}" data-act="msTog" data-id="${m.id}" aria-label="${m.done ? 'Not done' : 'Done'}">${m.done ? '✓' : ''}</button>
@@ -174,6 +188,58 @@ function buildCoach() {
   ${did.length ? `<div class="card"><div class="eyebrow">What you built or understood</div>
     <ul class="ledger">${did.map(x => `<li><span class="dim">${fmtShort(x.k)}${x.m ? ` · ${x.m} min` : ''}</span> ${esc(x.t)}</li>`).join('')}</ul></div>` : ''}
   <div class="row"><button class="btn primary" data-act="jvAsk" data-v="LLM check-in. Current milestone: ${esc(cur ? cur.t : 'all done')}. What's the next smallest step?">Ask Jarvis about LLM</button></div>`;
+}
+
+let jvServerBrain = null;   // what the server has: 'ollama' | 'claude' | '' (none), null = not asked yet
+// ---------- The brain: a free Ollama model ----------
+// 'auto'   = use Ollama on this computer if it answers, otherwise the server's brain (OLLAMA_URL in Apps Script).
+// 'local'  = always Ollama on this computer.   'server' = always the server.
+// Either way the server applies the rules (patience, lockouts, the Talks log), so they can't be skipped.
+const olUrl = () => String(state.settings.ollamaUrl || 'http://localhost:11434').replace(/\/+$/, '');
+const olModel = () => state.settings.ollamaModel || 'qwen3:4b';
+let olSeen = { at: 0, ok: false, models: [] };
+async function olTags(force) {
+  if (!force && Date.now() - olSeen.at < 60e3) return olSeen;
+  const ac = new AbortController(), to = setTimeout(() => ac.abort(), 2500);
+  try {
+    const r = await fetch(olUrl() + '/api/tags', { signal: ac.signal });
+    const j = await r.json();
+    olSeen = { at: Date.now(), ok: r.ok, models: (j.models || []).map(m => m.name) };
+  } catch (e) { olSeen = { at: Date.now(), ok: false, models: [], err: e.name === 'AbortError' ? 'timeout' : 'blocked' }; }
+  finally { clearTimeout(to); }
+  return olSeen;
+}
+async function useLocal() {
+  const m = state.settings.jarvisBrain || 'auto';
+  if (m === 'server') return false;
+  if (m === 'local') return true;
+  return (await olTags()).ok;   // Ollama answers here: use it (a missing model gets a clear "ollama pull" message)
+}
+const stripThink = t => String(t || '').replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+async function olChat(prompt) {
+  const body = { model: olModel(), stream: false, think: false, keep_alive: '30m', format: prompt.schema,
+    options: { num_ctx: Number(state.settings.ollamaCtx) || 16384, temperature: 0.6 },
+    messages: [{ role: 'system', content: prompt.system }, ...prompt.messages] };
+  const send = async b => {
+    const ac = new AbortController(), to = setTimeout(() => ac.abort(), 300e3);   // a laptop CPU can take a while
+    try { return await fetch(olUrl() + '/api/chat', { method: 'POST', body: JSON.stringify(b), signal: ac.signal }); }
+    finally { clearTimeout(to); }
+  };
+  let r;
+  try { r = await send(body); }
+  catch (e) { throw new Error(e.name === 'AbortError' ? 'Ollama took over 5 minutes. Try a smaller model.' : `can't reach Ollama at ${olUrl()}. Is it running, with OLLAMA_ORIGINS set? (README, Jarvis)`); }
+  if (r.status === 400) { const t = await r.text(); if (/think/i.test(t)) { delete body.think; r = await send(body); } else throw new Error('Ollama: ' + t.slice(0, 200)); }
+  if (r.status === 404) throw new Error(`Ollama doesn't have ${olModel()}. Run: ollama pull ${olModel()}`);
+  if (!r.ok) throw new Error('Ollama: ' + r.status);
+  const j = await r.json();
+  return stripThink(j.message && j.message.content);
+}
+async function jvAsk(payload) {
+  if (!(await useLocal())) return Storage.jarvis(state, payload);
+  const p = await Storage.jarvis(state, { ...payload, op: 'prepare' });
+  if (!p.prompt) return p;   // locked out: the server already answered
+  const text = await olChat(p.prompt);
+  return Storage.jarvis(state, { op: 'apply', pending: p.pending, reply: text });
 }
 
 // ---------- Talking to the brain ----------
@@ -186,7 +252,8 @@ async function jvSend(text) {
   J.talk.push({ role: 'user', text: msg, at: at() });
   jvBusy = true; jvSeg = 'talk'; save(); render(false); jvScroll();
   try {
-    const j = await Storage.jarvis(state, payload);
+    const j = await jvAsk(payload);
+    if (j.nobrain) throw new Error('no brain is reachable. On your laptop: start Ollama. For the phone: set OLLAMA_URL in Apps Script (README, Jarvis).');
     jvApply(j);
     J.talk.push({ role: 'jarvis', text: j.reply, pattern: j.pattern || '', action: j.action || '', deadline: j.deadline || 0, at: at() });
     if (j.action && j.open && j.open.action === j.action) { Sound.kept(); toast('Committed', `${j.action} · by ${hhmm(j.deadline)}`); }
@@ -203,7 +270,8 @@ async function jvSend(text) {
 // Opening the screen: fetch the latest patience / commitment / lockout (deadlines may have passed).
 async function jvEnter() {
   if (!state.settings.sheetUrl || !state.settings.sheetSecret || !navigator.onLine) return;
-  try { const j = await Storage.jarvis(state, { op: 'state' }); jvApply(j); save(); if (view === 'jarvis' && !jvBusy && document.activeElement.id !== 'jv-msg') render(false); }
+  if ((state.settings.jarvisBrain || 'auto') !== 'server') olTags().then(() => { if (view === 'jarvis' && !jvBusy && document.activeElement.id !== 'jv-msg') render(false); });
+  try { const j = await Storage.jarvis(state, { op: 'state' }); jvApply(j); jvServerBrain = j.brain || ''; save(); if (view === 'jarvis' && !jvBusy && document.activeElement.id !== 'jv-msg') render(false); }
   catch (e) { /* offline or not set up yet: show what we have */ }
 }
 

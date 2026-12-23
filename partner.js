@@ -77,14 +77,14 @@ function partnerCall() {
   const last = lastShip(), since = last ? daysBetween(last.shipped, t) : daysBetween(start, t);
   const fb = pendingFeedback();
   const broken = lastN(7).filter(k => word(k) && word(k).kept === 0).length;
-  const lapsed = missions().filter(p => isOngoing(p) && daysBetween(p.start, t) >= 3)
-    .find(p => !(p.shows || []).some(d => d > addDays(t, -3)));
+  const lapsed = missions().filter(p => p.kind === 'ongoing' && daysBetween(p.start, t) >= 3)
+    .find(p => !(mCount(p).lastDone > addDays(t, -3)));
   const behind = missions().map(p => ({ p, fc: goalForecast(p) })).find(x => x.fc && x.fc.late);
   const sunday = parseKey(t).getDay() === 0, reviewDone = state.weekly.some(w => w.week === wk && w.saved);
   if (prev >= weekStart(start) && !shippedWeeks().has(prev)) return 'Last week nothing of yours reached anyone. That was the comfortable choice. Name this week\'s ship before anything else.';
   if (since >= 10 && !shipOf(wk)) return `${since} days since anything you made met a real person. Productive in private is still hiding.`;
   if (fb && daysBetween(fb.shipped, t) >= 2) return `"${fb.what}" went out ${daysBetween(fb.shipped, t)} days ago and you haven't written what they said. Feedback you don't record, you don't use.`;
-  if (lapsed) return `${daysBetween((lapsed.shows || []).slice(-1)[0] || lapsed.start, t)} days without showing up for ${lapsed.name}. Today, just the minimum: ${lapsed.first || 'show up'}.`;
+  if (lapsed) return `${daysBetween(mCount(lapsed).lastDone || lapsed.start, t)} days without showing up for ${lapsed.name}. Today, just the minimum: ${lapsed.first || 'show up'}.`;
   if (broken >= 3) return `You broke your word to yourself ${broken} times this week. Make tomorrow's promise smaller, and keep it.`;
   if (behind) return `${behind.p.name} is behind: at this pace it lands ${fmtDate(behind.fc.eta)}, ${behind.fc.lateBy} days late. Change the pace or say so honestly.`;
   if (sunday && !reviewDone) return 'Sunday. Do the weekly review before the day ends.';
