@@ -21,7 +21,7 @@ function viewStats() {
   </div>`;
   // v3: the Dashboard is never locked. The numbers are the truth, and the truth is always open. (The Library keeps its lock.)
   if (dashMetric && metricByKey(dashMetric)) return metricPage(metricByKey(dashMetric));
-  return kpis + metricsOverview() + givingSection() + `
+  return kpis + metricsOverview() + sysDash() + givingSection() + `
 
   <div><h2 class="section">Standard kept · 7-day rolling <span class="dim">· 90 days</span></h2>
   <div class="card">${lineChart(rollingScores(90))}</div></div>

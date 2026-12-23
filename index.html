@@ -16,7 +16,7 @@
   <link rel="stylesheet" href="depth.css">
   <link rel="stylesheet" href="life.css">
 </head>
-<body>
+<body class="hasdock">
   <!-- Brass, as metal: used by the rings (depth.css) -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="brassMetal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D2B079"/><stop offset=".45" stop-color="#B08D57"/><stop offset="1" stop-color="#8C6E40"/></linearGradient></defs></svg>
   <!-- Boot sequence: plays once each time you open the app. Tap to skip. -->
@@ -41,19 +41,21 @@
     <div class="navclock" id="navClock"></div>
     <nav>
       <button data-view="home"><b>01</b>Home</button>
-      <button data-view="jarvis"><b>02</b>Jarvis</button>
-      <button data-view="stronghold"><b>03</b>New Me</button>
-      <button data-view="log"><b>04</b>Log</button>
-      <button data-view="vision"><b>05</b>Vision</button>
-      <button data-view="become"><b>06</b>Become</button>
-      <button data-view="dashboard"><b>07</b>Dashboard</button>
-      <button data-view="steady"><b>08</b>Steady</button>
-      <button data-view="library"><b>09</b>Library</button>
+      <button data-view="log"><b>02</b>Log</button>
+      <button data-view="dashboard"><b>03</b>Dashboard</button>
+      <button data-view="systems"><b>04</b>Systems</button>
+      <button data-view="missions"><b>05</b>Missions</button>
+      <button data-view="direction"><b>06</b>Direction</button>
+      <button data-view="jarvis"><b>07</b>Jarvis</button>
+      <button data-view="library"><b>08</b>Library</button>
     </nav>
     <button class="navset" data-view="settings"><b>—</b>Settings</button>
   </aside>
 
   <main id="main"></main>
+
+  <!-- Phone dock: four screens and "All" (the rest open as a sheet). Hidden on desktop. -->
+  <nav class="dock" aria-label="Screens"></nav>
 
   <script src="fields.js"></script>
   <script src="metrics.js"></script>
@@ -76,6 +78,7 @@
   <script src="libview.js"></script>
   <script src="storage.js"></script>
   <script src="missions.js"></script>
+  <script src="systems.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

@@ -83,6 +83,7 @@ function partnerCall() {
   const sunday = parseKey(t).getDay() === 0, reviewDone = state.weekly.some(w => w.week === wk && w.saved);
   if (prev >= weekStart(start) && !shippedWeeks().has(prev)) return 'Last week nothing of yours reached anyone. That was the comfortable choice. Name this week\'s ship before anything else.';
   if (since >= 10 && !shipOf(wk)) return `${since} days since anything you made met a real person. Productive in private is still hiding.`;
+  { const sl = typeof sysPartnerLine === 'function' ? sysPartnerLine() : ''; if (sl) return sl; }   // v3: second, after "nothing shipped"
   if (fb && daysBetween(fb.shipped, t) >= 2) return `"${fb.what}" went out ${daysBetween(fb.shipped, t)} days ago and you haven't written what they said. Feedback you don't record, you don't use.`;
   if (lapsed) return `${daysBetween(mCount(lapsed).lastDone || lapsed.start, t)} days without showing up for ${lapsed.name}. Today, just the minimum: ${lapsed.first || 'show up'}.`;
   if (broken >= 3) return `You broke your word to yourself ${broken} times this week. Make tomorrow's promise smaller, and keep it.`;
@@ -96,7 +97,7 @@ function shipRoom() {
   const all = [...state.ships].sort((a, b) => b.week.localeCompare(a.week));
   const shipped = all.filter(x => x.shipped), stung = shipped.filter(x => x.stung);
   return `<section>
-    <div class="eyebrow">V · Ship <span class="dim">· in front of someone, every week</span></div>
+    <div class="eyebrow">Ship <span class="dim">· in front of someone, every week</span></div>
     <p class="muted">You can be productive alone forever because nobody can tell you it's not good. Growth comes from the feedback that hurts. One real thing, to real people, every week.</p>
     <div class="card">${shipBlock()}</div>
     <div class="card stats"><div><b>${shipped.length}</b>shipped</div><div><b>${shipStreak()}</b>week streak</div><div><b>${stung.length}</b>hard truths heard</div><div><b>${all.filter(x => !x.shipped && x.week < weekStart(today())).length}</b>missed</div></div>

@@ -25,8 +25,11 @@ function save(fromSync) {
   savedTimer = setTimeout(() => el.classList.remove('show'), 1100);
 }
 
-const VIEWS = { home: viewHome, jarvis: viewJarvis, stronghold: viewNewMe, log: viewLog, vision: viewVision, become: viewBecome, dashboard: viewStats, steady: viewSteady, library: viewLibrary, settings: viewSettings };
-const ALIAS = { projects: 'become', review: 'dashboard', stats: 'dashboard', feed: 'library' };
+// v3 nav: eight screens. Vision + Become are one screen (Direction). Steady is a sheet, opened from Home or the Library.
+const VIEWS = { home: viewHome, log: viewLog, dashboard: viewStats, systems: viewSystems, missions: viewMissions, direction: viewDirection, jarvis: viewJarvis, library: viewLibrary, settings: viewSettings };
+const NAV = [['home', 'Home'], ['log', 'Log'], ['dashboard', 'Dashboard'], ['systems', 'Systems'], ['missions', 'Missions'], ['direction', 'Direction'], ['jarvis', 'Jarvis'], ['library', 'Library']];
+const ALIAS = { projects: 'direction', become: 'direction', vision: 'direction', review: 'dashboard', stats: 'dashboard', feed: 'library' };
+const SHEET_ALIAS = { steady: 'now', stronghold: 'reflect' };
 
 function render(animate) {
   if (curDate > today()) curDate = today();
@@ -34,6 +37,9 @@ function render(animate) {
   document.body.dataset.screen = view;
   document.body.classList.toggle('mono', !!state.settings.mono);
   try { ledgerSync(); } catch (e) { /* the ledger never blocks the screen */ }
+  try { sysMaint(); } catch (e) { /* systems upkeep never blocks the screen */ }
+  if (!VIEWS[view]) view = 'home';
+  document.body.classList.toggle('flow', view === 'systems' && !!sysF);
   const m = $('#main');
   m.innerHTML = VIEWS[view]();
   [...m.children].forEach((c, i) => c.style.setProperty('--i', i));
@@ -41,18 +47,39 @@ function render(animate) {
   try { lifeReveal(m); } catch (e) { /* motion is optional */ }
   try { mAfterRender(m); } catch (e) { /* scroll position only */ }
   try { groundWarn(); } catch (e) { /* never block the screen */ }
+  try { dockSync(); steadyRefresh(); } catch (e) { /* chrome only */ }
+}
+
+// Phone dock: Home · Log · Dash · Systems · All. "All" opens the eight screens as a sheet.
+const DOCK = [['home', 'Home', '01'], ['log', 'Log', '02'], ['dashboard', 'Dash', '03'], ['systems', 'Systems', '04']];
+function dockSync() {
+  const dk = document.querySelector('.dock');
+  if (dk && !dk.children.length) dk.innerHTML = DOCK.map(([k, l, n]) => `<button data-view="${k}">${dm(n)}${l}</button>`).join('')
+    + `<button data-act="allnav"><span class="nine">${'<i></i>'.repeat(9)}</span>All</button>`;
+  document.querySelectorAll('.dock button[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === view));
+  const all = document.querySelector('.dock [data-act="allnav"]');
+  if (all) all.classList.toggle('on', !['home', 'log', 'dashboard', 'systems'].includes(view));
+  const sb = document.querySelector('.dock [data-view="systems"]');
+  if (sb) { const on = !!sysBadge(), had = sb.querySelector('.badge9'); if (on && !had) sb.insertAdjacentHTML('beforeend', '<span class="badge9" aria-label="Needs you"></span>'); if (!on && had) had.remove(); }
+}
+function allNavSheet() {
+  openSheet(`<h3>All screens</h3><p class="sub">Eight screens · Steady opens from Home or the Library</p>
+    <div class="allnav">${NAV.map(([k, l], i) => `<button class="${view === k ? 'on' : ''}" data-view="${k}"><b>${String(i + 1).padStart(2, '0')}</b>${l}</button>`).join('')}
+    <button class="set ${view === 'settings' ? 'on' : ''}" data-view="settings">Settings</button></div>
+    <div class="acts"><button class="btn" data-act="steadyOpen" data-v="now">Steady</button><button class="btn" data-act="sheetClose">Close</button></div>`, { label: 'All screens' });
 }
 
 function go(v) {
+  if (SHEET_ALIAS[v]) { if (v === 'stronghold') { nmPat = 'perfection'; } return steadyOpen(SHEET_ALIAS[v]); }
+  if (v === 'vision') { go('direction'); bOpen = 'ideal'; return render(false); }
+  closeSheet();
   if (v === 'feed') libSeg = 'feed';
   if (v === 'library' && view !== 'library') libOpen = null;
   v = ALIAS[v] || v;
   if (v === 'dashboard' && view !== 'dashboard') dashMetric = null;
-  if (v !== 'become') mPick = null;
-  steadyStop();
-  if (v === 'steady' && ['breathe', 'urge'].includes(sMode)) sMode = 'after';   // timers stopped; go straight to re-rating
-  if (v !== view || v === 'become') bOpen = null;
-  if (v === 'stronghold') shEnter();
+  if (v !== 'missions') mPick = null;
+  if (v !== view || v === 'direction') bOpen = null;
+  if (v !== view || v === 'systems') { sysOpen = null; sysF = null; }
   if (v === 'jarvis') jvEnter();
   view = v; stopOpen = null; draft = null; bEdit = null; bDraft = null; vDraft = null;
   document.body.classList.remove('menu');
@@ -80,6 +107,18 @@ function greeting() {
 const dayStamp = k => parseKey(k).toLocaleDateString(undefined, { weekday: 'short', day: '2-digit', month: 'short' }).toUpperCase();
 const wallSrc = w => !w ? '' : w.mine ? (imgURL.get(w.id) || '') : w.src;
 
+// Steady shows on Home only when the day (or yesterday) went rough: a slip, a heavy night, low morale, "it ran me", or a broken word.
+function roughDay() {
+  const t = today();
+  return [t, addDays(t, -1)].some(k => {
+    const e = state.days[k] || {};
+    if (e.porn === 1 || (e.drinks || 0) >= 4 || (e.morale != null && e.morale <= 2)) return true;
+    if (sysAll().some(s => (sysRun(s.id, k) || {}).s === 'ranme')) return true;
+    try { if (word(k).kept === 0) return true; } catch (er) { /* no word that day */ }
+    return false;
+  });
+}
+
 // =============== HOME (the briefing) ===============
 function viewHome() {
   const t = today(), st = computeStatus(state), focus = focusArea(st);
@@ -103,7 +142,7 @@ function viewHome() {
   const sunday = parseKey(t).getDay() === 0;
   const reviewDone = state.weekly.some(w => w.week === weekStart(t) && w.saved);
   const tasks = state.settings.todoistOn && state.todoist ? sortTasks((state.todoist.tasks || []).filter(x => !x.due || x.due <= t)) : null;
-  const lesson = pickLesson(seed, tags);
+  const lesson = sysLesson() || pickLesson(seed, tags);
   brief = { greet: greeting(), head, verse, life, lesson, order: st.spirit.pornProblem && focus === 'spirit' ? '' : order, tasks };
 
   const actions = [
@@ -111,7 +150,7 @@ function viewHome() {
     !morningDone && `<button class="btn primary" data-act="nav" data-v="log">Log morning</button>`,
     morningDone && !eveningDone && hour >= 17 && `<button class="btn primary" data-act="nav" data-v="log">Log evening</button>`,
     sunday && !reviewDone && `<button class="btn" data-act="goWeekly">Weekly review</button>`,
-    `<button class="btn" data-act="nav" data-v="steady">I'm struggling</button>`,
+    roughDay() && `<button class="btn" data-act="steadyOpen" data-v="now">I'm struggling</button>`,
   ].filter(Boolean).join('');
 
   // Defeat and fresh starts, framed with Marlatt (one lapse ≠ relapse) and Dai/Milkman (fresh start effect).
@@ -151,6 +190,8 @@ function viewHome() {
        ['Word', dm((r => r ? Math.round(r.kept / r.of * 100) + '%' : '--')(wordRate()))], ['Focus', `<b>${esc(focus ? AREAS.find(a => a[0] === focus)[1] : 'On track')}</b>`]]
       .map(([k, v]) => `<div><span>${k}</span>${v}</div>`).join('')}
   </section>
+
+  ${sysHome()}
 
   <section class="order ivory">
     ${call ? `<div class="partner"><div class="eyebrow">Partner</div><p>${esc(call)}</p></div>` : ''}
@@ -367,9 +408,12 @@ function viewLog() {
       <p class="muted">The danger isn't the lapse. It's "I've blown it, so why stop?" (the abstinence violation effect, Marlatt). Grace covers this. Discipline closes the door.</p>
       <p>Open the black box (Syed): no blame, just facts. 1. Tag the state before it, below. 2. Name what you feel now. 3. Win tomorrow's first hour.</p>
       <p class="dim small">"Everything can be taken from a man but one thing: the last of the human freedoms, to choose one's attitude." (Frankl)</p>
-      <button class="btn" data-act="nav" data-v="steady">Open Steady</button></div>` : ''}
+      <button class="btn" data-act="steadyOpen" data-v="now">Open Steady</button></div>` : ''}
+    ${voidCard()}${groundCard()}
     ${sectionCard('morning', 'Morning', e)}
-    ${sectionCard('evening', 'Evening', e)}`;
+    ${sysLogCard(curDate)}
+    ${sectionCard('evening', 'Evening', e)}
+    ${pruneCard()}`;
 }
 
 function sectionCard(sec, title, e) {
@@ -462,6 +506,7 @@ function viewReview() {
 function weeklyCard(wk, w) {
   const wm = weekMisses(wk), dr = drift(state);
   return `<div id="weekly"><h2 class="section">Weekly review <span class="dim">· week of ${fmtDate(wk)}</span></h2>
+    ${sysWeekly()}
     <div class="card">
       <div class="row"><span>Misses this week</span><span><b class="${wm.amt ? 'down' : ''}">R${wm.amt}</b> <span class="dim">· ${wm.n} miss${wm.n === 1 ? '' : 'es'}</span></span></div>
       ${wm.n ? `<p class="dim small">${esc(wm.list)}</p>` : ''}
@@ -697,7 +742,7 @@ async function refreshTodoist(manual) {
     state.todoist = { tasks: j.tasks || [], at: new Date().toISOString() };
     save();
     if (manual && msg()) msg().textContent = `Todoist OK: ${state.todoist.tasks.length} open tasks match "${state.settings.todoistQuery}".`;
-    if ((view === 'home' || view === 'vision') && !document.activeElement.matches('input, textarea')) render(false);
+    if ((view === 'home' || view === 'direction') && !document.activeElement.matches('input, textarea')) render(false);
   } catch (e) {
     if (manual) { if (msg()) msg().textContent = 'Todoist failed: ' + e.message; else toast('Todoist failed', e.message); }
   } finally { tdBusy = false; }
@@ -730,7 +775,8 @@ document.addEventListener('click', async ev => {
       break;
     }
     case 'shuffle': state.daily = { ...state.daily, seed: today() + '#' + Date.now() }; save(); render(true); break;
-    case 'goWeekly': go('stats'); $('#weekly').scrollIntoView({ behavior: 'smooth' }); break;
+    case 'goWeekly': go('stats'); { const w = $('#weekly'); if (w) w.scrollIntoView({ behavior: 'smooth' }); } break;
+    case 'allnav': allNavSheet(); break;
 
     case 'set': {
       const f = allFields().find(x => x.key === k);
@@ -751,6 +797,7 @@ document.addEventListener('click', async ev => {
     case 'nextDay': if (curDate < today()) curDate = addDays(curDate, 1); render(false); break;
 
     case 'saveWeekly': {
+      if (sysWeeklyBlocked()) { toast('Review your system first', 'A system is due its review. Keep, tweak or kill it, then save the week.'); break; }
       const wk = weekStart(today());
       let w = state.weekly.find(x => x.week === wk);
       if (!w) { w = { week: wk }; state.weekly.push(w); }
@@ -909,7 +956,11 @@ function tick() {
   if (today() !== lastToday) { lastToday = today(); curDate = today(); if (view === 'home' || view === 'log') render(false); }
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { tick(); autoTodoist(); pullSync(); } });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') document.body.classList.remove('menu'); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') document.body.classList.remove('menu');
+  // Desktop: 1–8 jump to a screen (not while typing, not inside a sheet).
+  if (/^[1-8]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey && !document.activeElement.matches('input, textarea, select') && !document.getElementById('sheetwrap')) go(NAV[Number(e.key) - 1][0]);
+});
 
 let bootDone = false;
 function endBoot() {

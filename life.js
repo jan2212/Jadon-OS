@@ -92,6 +92,81 @@ const ihead = (n, label, right = '') => `<div class="ihead"><span class="inum">$
 // The huge outlined word behind a page head.
 const watermark = w => `<div class="wm" aria-hidden="true">${esc(w)}</div>`;
 
+// 14 days of a system: on (ran) · c (caught) · bad (missed / ran me) · now (today) · '' (not yet). review = the R ring at the end.
+const trialRow = (states, { review = true } = {}) =>
+  `<div class="trial ${review ? '' : 'nor'}" role="img" aria-label="Last 14 days">${states.map(s => `<i class="${s}"></i>`).join('')}${review ? '<u>R</u>' : ''}</div>`;
+
+// The insight slot (spec 12): one line a model wrote, from state.insights[key]. Empty renders nothing. Model text is
+// italic serif behind a dotted brass rule, so it can never be mistaken for a number the app computed.
+function insight(key) {
+  const x = state.insights && state.insights[key];
+  if (!x || !x.text) return '';
+  return `<div class="insight" aria-live="polite"><div class="ins-h">Jarvis · read</div><p class="ins-t">${esc(x.text)}</p>
+    ${x.src || x.at ? `<div class="ins-f"><span class="src">${esc(x.src || '')}</span><span>${x.at ? esc(relDay(String(x.at).slice(0, 10))) : ''}</span></div>` : ''}</div>`;
+}
+
+// Bottom sheet on phone, centred dialog on desktop. One at a time. Focus goes to the title and comes back to the opener.
+let sheetOpener = null;
+function openSheet(html, { label = 'Dialog', cls = '' } = {}) {
+  let w = document.getElementById('sheetwrap');
+  const fresh = !w;
+  if (fresh) {
+    sheetOpener = document.activeElement;
+    w = document.createElement('div'); w.id = 'sheetwrap';
+    w.innerHTML = '<div class="sheetscrim" data-act="sheetClose"></div><div class="sheet" role="dialog" aria-modal="true"></div>';
+    document.body.appendChild(w);
+    document.body.classList.add('sheet-open');
+  }
+  const s = w.querySelector('.sheet');
+  s.className = 'sheet' + (cls ? ' ' + cls : '');
+  s.setAttribute('aria-label', label);
+  s.innerHTML = html;
+  if (fresh) { const h = s.querySelector('h3') || s; h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }
+}
+function closeSheet() {
+  const w = document.getElementById('sheetwrap');
+  if (!w) return;
+  const wasSteady = !!w.querySelector('.sheet.steady');
+  w.remove(); document.body.classList.remove('sheet-open');
+  if (wasSteady && typeof steadyClosed === 'function') steadyClosed();
+  if (sheetOpener && document.contains(sheetOpener)) sheetOpener.focus({ preventScroll: true });
+  sheetOpener = null;
+}
+document.addEventListener('keydown', e => {
+  const w = document.getElementById('sheetwrap');
+  if (!w) return;
+  if (e.key === 'Escape') { closeSheet(); return; }
+  if (e.key === 'Tab') {   // keep Tab inside the sheet
+    const f = [...w.querySelectorAll('button, input, textarea, select, [tabindex]')].filter(x => !x.disabled);
+    if (!f.length) return;
+    if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+    else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+  }
+});
+
+// Hold to commit: a button with data-hold="actionName" fires only after a 0.7 s press, so a statement isn't a stray tap.
+// The dots under the label fill while you hold (they show progress, so they stay on with reduced motion). Keyboard: Enter runs it.
+const HOLD_MS = 700;
+const holdBtn = (act, label, attrs = '', cls = '') =>
+  `<button class="btn hold ${cls}" data-hold="${act}" ${attrs}><span>${esc(label)}</span><span class="hdots">${'<i></i>'.repeat(10)}</span></button>`;
+let holdT = null, holdEl = null;
+function holdEnd(fire) {
+  clearTimeout(holdT); holdT = null;
+  if (holdEl) { holdEl.classList.remove('holding'); if (!fire) holdEl.classList.add('drain'); const el = holdEl; setTimeout(() => el.classList.remove('drain'), 220); }
+  holdEl = null;
+}
+document.addEventListener('pointerdown', e => {
+  const b = e.target.closest('[data-hold]');
+  if (!b || b.disabled) return;
+  holdEl = b; b.classList.remove('drain'); b.classList.add('holding');
+  holdT = setTimeout(() => { const el = holdEl; holdEnd(true); if (el && ACTIONS[el.dataset.hold]) { el.classList.add('held'); ACTIONS[el.dataset.hold](el); } }, HOLD_MS);
+});
+['pointerup', 'pointerleave', 'pointercancel'].forEach(t => document.addEventListener(t, e => { if (holdT && (t !== 'pointerleave' || e.target === holdEl)) holdEnd(false); }, true));
+document.addEventListener('click', e => {   // keyboard activation (detail 0) runs it straight away
+  const b = e.target.closest('[data-hold]');
+  if (b && e.detail === 0 && !b.disabled && ACTIONS[b.dataset.hold]) ACTIONS[b.dataset.hold](b);
+});
+
 // Scroll reveal: sections below the fold rise in as you reach them. Off for reduced motion.
 let revealObs = null;
 function lifeReveal(root) {

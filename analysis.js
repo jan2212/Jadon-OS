@@ -2,7 +2,7 @@
 
 // ---------- Tunable thresholds (spec §7.1) ----------
 const CFG = {
-  sleep:  { onMaxSleptIn: 1, slipMaxSleptIn: 3, sleptInAfterMin: 30 },
+  sleep:  { onMaxSleptIn: 1, slipMaxSleptIn: 3, sleptInAfterMin: 30, napCountsMin: 30 },
   body:   { gymOn: 4, proteinOn: 5, gymSlip: 2 },
   mind:   { overthinkOn: 3.5 },                 // scroll limit comes from Settings
   spirit: { bibleOn: 6, bibleSlip: 3, pornSlipMax: 1 },
@@ -73,7 +73,7 @@ function computeStatus(state) {
   { // Sleep
     const withWake = es.filter(e => e.wake);
     const n = withWake.filter(e => sleptIn(e, s)).length;
-    const naps = es.filter(e => e.napMin > 0).length;
+    const naps = es.filter(e => e.napMin > CFG.sleep.napCountsMin).length;   // a 20-minute rest isn't day sleep
     const level = !withWake.length ? 'nodata'
       : n <= CFG.sleep.onMaxSleptIn ? 'on' : n <= CFG.sleep.slipMaxSleptIn ? 'slip' : 'off';
     out.sleep = { level, n, detail: `slept in ${n}/7 · avg ${r1(avg(es.map(sleepHours)))} h · day sleep ${naps} days` };
@@ -235,4 +235,41 @@ function drift(st) {
   { const ma = mean(A, 'morale'), mb = mean(B, 'morale'), oa = mean(A, 'output'), ob = mean(B, 'output');
     if ((ma != null && mb != null && mb - ma >= 0.7) || (oa != null && ob != null && ob - oa >= 0.7)) sig.push('morale or output down'); }
   return { signals: sig, level: sig.length >= 3 ? 'hard' : sig.length >= 2 ? 'drift' : '' };
+}
+
+// ---------- Bad-system audit (spec 6.5): what's running you, ranked by what it costs the next day ----------
+// For each link: days it broke in the last 28, and output on the day it lands (evening links → the next day) when it broke
+// vs when it held. Needs 14 logged days, and 4+ days on each side before it claims a cost. "Likely", never proof.
+const AUDIT_CAVEAT = 'Before and after, not proof. It shows what moves together, not what causes what.';
+const bedMin = t => { const m = toMin(t); return m == null ? null : m < 12 * 60 ? m + 1440 : m; };
+const AUDIT_LINKS = [
+  ['bed', 'Late to bed', (e, s) => e.bed ? bedMin(e.bed) > bedMin(s.bedTarget || '22:00') : null, 0],
+  ['wake', 'Woke late', (e, s) => e.wake ? sleptIn(e, s) : null, 0],
+  ['scroll', 'Scrolling past the limit', (e, s) => e.scrollMin == null ? null : e.scrollMin > Number(s.scrollLimit || 0), 1],
+  ['nap', 'Day sleep over 30 min', e => e.napMin == null ? null : e.napMin > CFG.sleep.napCountsMin, 1],
+  ['drinks', 'Drinks', e => e.drinks == null ? null : e.drinks > 0, 1],
+  ['cigs', 'Cigarettes', e => e.cigs == null ? null : e.cigs > 0, 1],
+  ['porn', 'A boundary', e => e.porn == null ? null : e.porn === 1, 1, true],
+];
+function auditRank(st) {
+  const s = st.settings, days = lastN(28), logged = days.filter(k => isLogged(st.days[k])).length;
+  if (logged < 14) return null;
+  const out = [];
+  for (const [key, label, test, next, priv] of AUDIT_LINKS) {
+    const B = [], H = [];
+    let broke = 0, of = 0;
+    for (const k of days) {
+      const e = st.days[k]; if (!e) continue;
+      const v = test(e, s); if (v == null) continue;
+      of++; if (v) broke++;
+      const o = (st.days[next ? addDays(k, 1) : k] || {}).output;
+      if (typeof o === 'number') (v ? B : H).push(o);
+    }
+    if (!broke) continue;
+    const ok = B.length >= 4 && H.length >= 4, lost = ok ? avg(H) - avg(B) : 0;
+    const when = next ? 'the next day' : 'that day';
+    const text = ok ? `Output ${when}: ${r1(avg(B))} after it vs ${r1(avg(H))} without (${B.length} vs ${H.length} days)` : `${broke} of ${of} days · not enough days yet to compare`;
+    out.push({ key, label, broke, of, lost, text, priv: !!priv, score: ok && lost > 0 ? lost * broke : broke * 0.01 });
+  }
+  return out.sort((a, b) => b.score - a.score);
 }

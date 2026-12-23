@@ -208,7 +208,7 @@ function bdDocView() {
 function nmOpen(pat, seg) {
   nmPat = pat; localStorage.setItem('nmPat', pat);
   if (pat === 'boundaries' && seg) bdSeg = seg;
-  if (view !== 'stronghold') go('stronghold'); else { render(false); window.scrollTo(0, 0); }
+  if (!steadyShown()) steadyOpen('reflect'); else { sTab = 'reflect'; steadyRefresh(true); }
 }
 const nmTouch = o => { state.newme = { ...state.newme, ...o, at: new Date().toISOString() }; save(); };
 Object.assign(ACTIONS, {

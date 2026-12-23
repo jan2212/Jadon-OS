@@ -14,6 +14,9 @@ let bEdit = null;     // 'identity' | 'pattern' | 'mission'
 let bDraft = null;    // draft for the open form
 let mLog = null, stopOpen2 = null;
 const MAX_SIDE = 2;
+// Approved 23 Dec (coach-2 Q11): Jan–Mar runs the main mission plus ONE side mission; the third slot stays empty until the
+// April review. A soft default: it asks, it never deletes or blocks.
+const Q1_ONE_SIDE_UNTIL = '2027-04-01';
 
 function defaultIdeal() {
   return {
@@ -83,7 +86,7 @@ function becomeData() {
 
 function viewBecome() {
   const D = becomeData();
-  if (bOpen) return `<div class="broom-back"><button class="link back" data-act="bRoom" data-v="">← Become</button></div>` + ROOMS[bOpen].view(D);
+  if (bOpen && ROOMS[bOpen]) return `<div class="broom-back"><button class="link back" data-act="bRoom" data-v="">← Direction</button></div>` + ROOMS[bOpen].view(D);
 
   const I = state.ideal, c = gameContext(), main = mainMission(), V = state.vision;
   const votes = I.identities.reduce((a, x) => a + x.stds.reduce((s, k) => s + (c.total[k] || 0), 0), 0);
@@ -92,37 +95,38 @@ function viewBecome() {
   const hero = main && missionImg(main) || (V.items[0] && findWall(V.items[0].image));
 
   const tiles = {
-    ideal: { t: 'Ideal', big: V.items.length ? `${V.items.length} picture${V.items.length > 1 ? 's' : ''}` : '—',
+    ideal: { t: 'Vision', big: V.items.length ? `${V.items.length} picture${V.items.length > 1 ? 's' : ''}` : '—',
       line: V.text ? V.text.split(/(?<=\.)\s/)[0] : 'Write the man you\'re becoming.', img: hero },
     identity: { t: 'Identity', big: fmtNum(votes), unit: 'votes', line: I.identities[0] ? I.identities[0].text : 'Add who you are.' },
     gap: { t: 'The gap', big: D.align == null ? '—' : Math.round(D.align * 100) + '%', unit: 'aligned',
       line: D.dAlign == null ? 'Last 28 days vs the ideal.' : `${D.dAlign >= 0 ? '▲' : '▼'} ${Math.abs(D.dAlign)} pts vs the 28 days before.`, cls: D.dAlign == null ? '' : D.dAlign >= 0 ? 'up' : 'down' },
-    missions: (() => { const lead = main || sideMissions()[0], n = missions().length;
-      return { t: 'Missions', big: lead ? (isOngoing(lead) ? String(shows(lead)) : `Day ${daysBetween(lead.start, today()) + 1}`) : '—',
-        unit: lead ? (isOngoing(lead) ? `of ${mCount(lead).target} days ${lead.kind === 'abstain' ? 'held' : 'shown up'}` : `of ${daysBetween(lead.start, lead.lockUntil)}`) : '',
-        line: lead ? lead.name + (n > 1 ? ` · +${n - 1} more` : '') : 'Nothing committed. Commit one.', bar: lead ? goalP(lead) : null }; })(),
-    ship: (() => { const x = shipOf(weekStart(today())), st = shipStreak();
-      return { t: 'Ship', big: String(st), unit: 'week streak', line: x ? (x.shipped ? '✓ ' : 'This week: ') + x.what + ' → ' + x.who : 'Nothing in front of anyone this week.', cls: x && x.shipped ? 'up' : 'down' }; })(),
-    patterns: { t: 'Breaking', big: `${improving}/${pat.length || I.patterns.length}`, unit: 'improving', line: I.patterns.map(x => x.text).slice(0, 3).join(' · ') },
+    patterns: { t: 'Breaking', big: `${improving}/${pat.length || I.patterns.length}`, unit: 'improving', line: I.patterns.map(x => x.text).slice(0, 3).join(' · ') || 'Old patterns become break systems.' },
     why: { t: 'Why it works', big: PRINCIPLES.length, unit: 'principles', line: 'The research behind every feature.' },
   };
+  // Objectives: the five areas, each with what serves it. Tap → the Dashboard filtered to it.
+  const objs = (state.objectives || OBJECTIVES0).map(o => {
+    const ms = missions().filter(p => (p.objectives || []).includes(o.id)).length, mt = registry().filter(m => m.objective === o.id && m.status !== 'retired' && MEASURABLE.has(m.type)).length;
+    return `<button class="objc" data-act="dirObj" data-v="${o.id}"><b>${esc(o.name)}</b><span>${ms} mission${ms === 1 ? '' : 's'} · ${mt} metrics</span></button>`;
+  }).join('');
   return `<section class="bgal">
-    <div class="eyebrow">Become</div>
-    <h2 class="btitle">The man you're becoming.<br><span>And the distance left to close.</span></h2>
+    ${watermark('DIRECTION')}
+    <div class="eyebrow">Direction</div>
+    <h2 class="btitle">Where you're going.<br><span>And who you're becoming.</span></h2>
     <div class="bgrid">${Object.entries(tiles).map(([k, x], i) => `
       <button class="btile ${k}" data-act="bRoom" data-v="${k}">
         ${x.img ? `<div class="bimg" style="background-image:url('${esc(wallSrc(x.img))}')"></div>` : ''}
         <span class="bnum">${ROMAN[i]}</span><span class="bname">${x.t}</span>
         <b class="bbig ${x.cls || ''}">${esc(x.big)}${x.unit ? ` <small>${esc(x.unit)}</small>` : ''}</b>
-        ${x.bar != null ? `<span class="tail"><i style="--w:${x.bar * 100}%"></i></span>` : ''}
         <span class="bline">${esc(x.line)}</span>
       </button>`).join('')}</div>
-  </section>`;
+  </section>
+  <section><div class="eyebrow">Objectives</div><div class="objs">${objs}</div></section>`;
 }
 
 // ---------- The rooms ----------
 const ROOMS = {
-  ideal: { view: () => `
+  ideal: { view: () => viewVision() },
+  idealOld: { view: () => `
   <section class="ideal">
     <div class="eyebrow">I · Ideal</div>
     <p class="vision ${state.vision.text ? '' : 'empty'}">${esc(state.vision.text) || 'Your vision statement and pictures live on the Vision page.'}</p>
@@ -302,7 +306,7 @@ Object.assign(ACTIONS, {
     let type = b.dataset.v || 'main';
     if (type === 'main' && mainMission()) type = 'side';
     if (type === 'side' && sideMissions().length >= MAX_SIDE && !mainMission()) type = 'main';
-    if (view !== 'become') { view = 'become'; window.scrollTo(0, 0); }
+    if (view !== 'missions') { view = 'missions'; window.scrollTo(0, 0); }
     bOpen = 'missions'; bEdit = 'mission';
     bDraft = { id: null, type, kind: 'finish', name: '', why: '', first: '', until: addDays(today(), Number(state.settings.lockDays) || 90), vision: b.dataset.id || '',
       base: '', target: '', unit: '', obstacle: '', plan: '', showTarget: '200', perWeek: '5', objectives: [], sys: [], ruleKey: '', ruleOp: '<=', ruleV: '', dTarget: '' };
@@ -310,6 +314,7 @@ Object.assign(ACTIONS, {
   },
   mEdit: b => {
     const p = state.projects.find(x => x.id === b.dataset.id);
+    if (view !== 'missions') { view = 'missions'; window.scrollTo(0, 0); }
     bOpen = 'missions'; bEdit = 'mission';
     bDraft = { id: p.id, type: p.type, kind: p.kind || 'finish', name: p.name, why: p.why || '', first: p.first || '', until: p.lockUntil, vision: p.vision || '',
       base: '', target: '', unit: '', obstacle: p.obstacle || '', plan: p.plan || '', showTarget: String(p.showTarget || 200), perWeek: String(p.perWeek || 5),
@@ -326,6 +331,7 @@ Object.assign(ACTIONS, {
     if (d.type === 'main' && others.some(p => p.type === 'main')) return alert('You already have a main mission. Make it a side one first (the link on its card), or choose Side.');
     if (d.type !== 'main' && others.filter(p => p.type !== 'main').length >= MAX_SIDE) return alert(`Up to ${MAX_SIDE} side missions. Focus beats spread.`);
     if (!d.name.trim() || !d.why.trim()) return alert('Name it and say why. Both are required.');
+    if (!d.id && today() < Q1_ONE_SIDE_UNTIL && missions().length >= 2 && !confirm('Until the April review: one main mission plus one side mission. The third slot stays empty so the first two get your best. Start a third anyway?')) return;
     if (d.id) { if (!(d.until >= d.lockMin && days <= 365)) return alert(on ? 'Pick a review date from tomorrow up to a year out.' : 'A finish date can only move later, and at most a year out.'); }
     else if (!(days >= 30 && days <= 365)) return alert(on ? 'Pick a review date 30 days to a year out.' : 'Pick a finish date 30 days to a year out. Shorter is a task; longer belongs on the Vision Board.');
     if (!d.plan.trim()) return alert('Write the if-then plan. It\'s the part that makes commitments happen (Gollwitzer).');
@@ -403,3 +409,6 @@ document.addEventListener('input', ev => {
   if (el.id === 'bd-text') bDraft.text = el.value;
   if (el.dataset.g) bDraft[el.dataset.g] = el.value;
 });
+
+const viewDirection = viewBecome;
+Object.assign(ACTIONS, { dirObj: b => { go('dashboard'); dashObj = b.dataset.v; dashMis = ''; render(false); } });

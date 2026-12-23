@@ -48,6 +48,9 @@ const Storage = (() => {
       metrics: seedMetrics(),               // the metric registry: what the Log asks, what the Dashboard measures
       actions: [],                          // { id, date, missionId|null, what, min, kind, data }
       events: [],                           // append-only: { at, type, ref, data } (check-in changes, retires…)
+      systems: [],                          // build and break systems (systems.js)
+      sysRuns: {},                          // systemId → date → { s, at, cap }
+      insights: {},                         // key → { text, src, at }: lines a model wrote (empty until Phase 5)
     };
   }
 
@@ -67,6 +70,7 @@ const Storage = (() => {
   function metricsV3(list) {
     const have = new Map((list || []).map(m => [m.key, m]));
     const at = today(), out = (list || []).map(m => ({ ...seedMetric(FIELDS.find(f => f.key === m.key) || m, at), ...m }));
+    for (const m of out) if (m.key === 'napMin' && m.target && m.target.op === '<=' && m.target.v === 0) m.target = { op: '<=', v: 30 };   // v30: a short rest isn't day sleep
     for (const f of FIELDS) if (!have.has(f.key)) out.push(seedMetric(f, at));   // a built-in added in a later version
     return out;
   }
@@ -113,7 +117,8 @@ const Storage = (() => {
       v: 3,
       objectives: OBJECTIVES0.map(x => ({ ...x, ...((o.objectives || []).find(y => y.id === x.id) || {}) })),
       metrics: metricsV3(o.metrics),
-      actions: o.actions || [], events: o.events || [] };
+      actions: o.actions || [], events: o.events || [],
+      systems: o.systems || [], sysRuns: o.sysRuns || {}, insights: o.insights || {} };
   }
 
   function load() {
@@ -201,6 +206,16 @@ const Storage = (() => {
     const evKey = e => `${e.at}|${e.type}|${e.ref}`, seenEv = new Set((remote.events || []).map(evKey));
     m.events = [...(remote.events || []), ...(local.events || []).filter(e => !seenEv.has(evKey(e)))].sort((a, b) => a.at.localeCompare(b.at)).slice(-2000);
     m.objectives = remote.objectives || local.objectives;
+    // Systems: keep both devices' systems; same system on both → the newer edit wins. Runs: per day, the newer entry wins.
+    const ls = local.systems || [], rs = remote.systems || [];
+    m.systems = [...rs.map(r => { const l = ls.find(x => x.id === r.id); return l && (l.at || '') > (r.at || '') ? l : r; }), ...ls.filter(l => !rs.some(r => r.id === l.id))];
+    m.sysRuns = {};
+    for (const id of new Set([...Object.keys(local.sysRuns || {}), ...Object.keys(remote.sysRuns || {})])) {
+      const a = (local.sysRuns || {})[id] || {}, b = (remote.sysRuns || {})[id] || {}, c = { ...b };
+      for (const [d, x] of Object.entries(a)) if (!c[d] || (x.at || '') > (c[d].at || '')) c[d] = x;
+      m.sysRuns[id] = c;
+    }
+    m.insights = { ...(local.insights || {}), ...(remote.insights || {}) };
     m.weekly = union(remote.weekly, local.weekly, 'week');
     m.regulate = union(remote.regulate, local.regulate, 'at');
     m.vision.items = union(remote.vision.items, local.vision.items);
@@ -216,7 +231,8 @@ const Storage = (() => {
     const rank = x => !x ? -1 : x.given ? 3 : x.setAside ? 2 : x.void ? 0 : 1;
     for (const id of new Set([...Object.keys(local.ledger.misses), ...Object.keys(remote.ledger.misses)])) {
       const a = local.ledger.misses[id], b = remote.ledger.misses[id];
-      m.ledger.misses[id] = rank(a) > rank(b) ? a : b;
+      const w = rank(a) > rank(b) ? a : b, o = w === a ? b : a;
+      m.ledger.misses[id] = o ? { ...w, told: w.told || o.told || undefined, voidWhy: w.voidWhy || o.voidWhy || undefined } : w;   // "I told him" and a void's why survive either copy
     }
     // Jarvis: the newer copy of the server state wins; the conversation is kept from both.
     const jn = (local.jarvis.at || '') > (remote.jarvis.at || '') ? local.jarvis : remote.jarvis;

@@ -24,7 +24,7 @@ const METRIC_META = {
   dietQ:     ['body', 'high', { op: '>=', v: 4 }],
   scrollMin: ['mind', 'low', { op: '<=', ref: 'scrollLimit' }],
   readMin:   ['mind', 'high', { op: '>=', ref: 'readTarget' }],
-  napMin:    ['sleep', 'low', { op: '<=', v: 0 }],
+  napMin:    ['sleep', 'low', { op: '<=', v: 30 }],   // a 20-minute rest isn't day sleep
   drinks:    ['body', 'low', { op: '<=', v: 0 }],
   cigs:      ['body', 'low', { op: '<=', v: 0 }],
   llmMin:    ['exec', 'high', null],
@@ -34,18 +34,27 @@ const METRIC_META = {
   pornTags:  ['spirit', null, null, true],
   overthink: ['mind', 'low', { op: '<=', v: 2 }],
   stuck:     ['mind', null, null, true],
+  withPeople: ['mind', 'high', { wk: 3 }],             // offered by the prune card in place of overthink; starts retired
   spokeUp:   ['exec', 'high', { op: '==', v: 1 }],
   morale:    ['mind', 'high', { op: '>=', v: 4 }],
   output:    ['exec', 'high', { op: '>=', v: 4 }],
   note:      ['mind', null, null, true],
 };
 const MEASURABLE = new Set(['yesno', 'scale', 'number', 'time']);
-const MAX_ACTIVE_METRICS = 20;   // Phase 4 enforces it for custom metrics
+const MAX_ACTIVE_METRICS = 20;   // hard limit (approved 23 Dec). Conditional follow-ups (gym quality, when, tags…) don't count.
+const METRIC_TARGET_DAILY = 14;  // the prune card works toward this, one approved cut at a time
+const SEED_RETIRED = new Set(['withPeople']);
+// A new custom metric (Phase 4): no money up front. You promise to log it for 30 days; retiring it before then is a R50 miss.
+const METRIC_PROMISE_DAYS = 30, METRIC_EARLY_RETIRE_AMT = 50;
+// The prune card's suggestions: [key to retire, key to bring in instead | ''].
+const PRUNE = [['dietQ', ''], ['stuck', ''], ['overthink', 'withPeople']];
+const countsToCap = m => m.status !== 'retired' && !(FIELDS.find(f => f.key === m.key) || {}).showIf;
+const activeCount = () => registry().filter(countsToCap).length;
 
 function seedMetric(f, at) {
   const [objective, better, target, priv] = METRIC_META[f.key] || ['mind', 'high', null, false];
   return { key: f.key, label: f.label, type: f.type, section: f.section, objective, builtIn: true, better, target: target ? { ...target } : null,
-    private: !!priv, status: 'active', addedAt: at || today(), lockUntil: null, paid: 0 };
+    private: !!priv, status: SEED_RETIRED.has(f.key) ? 'retired' : 'active', addedAt: at || today(), lockUntil: null, paid: 0 };
 }
 const seedMetrics = at => FIELDS.map(f => seedMetric(f, at));
 
@@ -146,7 +155,9 @@ function retireBlock(m) {
 const METRIC_ACTIONS = {
   metricRetire: b => {
     const m = state.metrics.find(x => x.key === b.dataset.k); if (!m) return;
-    if (m.status === 'retired') { m.status = 'active'; logEvent('metric.restore', m.key); toast('Back in the Log', m.label); }
+    if (m.status === 'retired') {
+      if (activeCount() >= MAX_ACTIVE_METRICS && countsToCap({ ...m, status: 'active' })) return toast('20 is the limit', 'Retire one first. A shorter Log is one you keep.');
+      m.status = 'active'; logEvent('metric.restore', m.key); toast('Back in the Log', m.label); }
     else {
       const why = retireBlock(m); if (why) return toast('Can\'t retire it', why);
       if (!confirm(`Hide "${m.label}" from the Log? Its history stays on the Dashboard, and you can restore it here.`)) return;
@@ -155,3 +166,28 @@ const METRIC_ACTIONS = {
     save(); render(false);
   },
 };
+
+// The prune card (approved 23 Dec): suggest cuts toward ~14 daily fields. Nothing is retired until he taps Yes.
+function pruneOpen() {
+  const asked = state.settings.pruneAsked || {};
+  return PRUNE.filter(([k]) => { const m = metricByKey(k); return m && m.status !== 'retired' && !asked[k] && !retireBlock(m); });
+}
+function pruneCard() {
+  const list = pruneOpen();
+  if (!list.length) return '';
+  return `<div class="card prune"><div class="eyebrow">Shorter Log <span class="dim">· ${activeCount()} daily fields, aiming for ${METRIC_TARGET_DAILY}</span></div>
+    <p class="muted small">A shorter Log is one you still fill in by month 6. Each change is yours: history is kept and you can restore it on the Dashboard.</p>
+    ${list.map(([k, nu]) => { const m = metricByKey(k), n = nu && metricByKey(nu); return `<div class="prow"><span>${n ? `Swap <b>${esc(m.label)}</b> for <b>${esc(n.label)}</b>` : `Retire <b>${esc(m.label)}</b>`}</span>
+      <span class="pbtns"><button class="btn" data-act="pruneYes" data-k="${k}">Yes</button><button class="btn" data-act="pruneNo" data-k="${k}">Keep</button></span></div>`; }).join('')}</div>`;
+}
+Object.assign(METRIC_ACTIONS, {
+  pruneYes: b => {
+    const k = b.dataset.k, m = state.metrics.find(x => x.key === k), pr = PRUNE.find(x => x[0] === k), nu = pr && pr[1] && state.metrics.find(x => x.key === pr[1]);
+    if (!m) return;
+    m.status = 'retired'; logEvent('metric.retire', k, { via: 'prune' });
+    if (nu) { nu.status = 'active'; logEvent('metric.restore', nu.key, { via: 'prune' }); }
+    state.settings.pruneAsked = { ...(state.settings.pruneAsked || {}), [k]: 'yes' };
+    save(); toast('Done', nu ? `${m.label} out, ${nu.label} in.` : `${m.label} is off the Log. History kept.`); render(false);
+  },
+  pruneNo: b => { state.settings.pruneAsked = { ...(state.settings.pruneAsked || {}), [b.dataset.k]: 'no' }; save(); render(false); },
+});

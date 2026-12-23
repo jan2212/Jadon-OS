@@ -506,8 +506,9 @@ function jvFinish(msg, crisis, res) {
     if (safety) st.talk = 0;   // never punished, never locked out
     else {
       if (res.actedOnOpen === true && st.open) { talkMark(st.open.row, 'done'); st.patience = Math.min(3, st.patience + 1); st.open = null; st.talk = 0; done = true; }
-      if (res.excuse) { if (st.excDay !== today) { st.excDay = today; st.exc = 0; } st.exc++; st.patience = Math.max(0, st.patience - 1); }
-      else if (st.open && !done) { st.talk = (st.talk || 0) + 1; if (st.talk >= 3) { st.patience = Math.max(0, st.patience - 1); st.talk = 0; prefix = 'Enough talking. Do the thing. '; } }
+      if (res.excuse) { if (st.excDay !== today) { st.excDay = today; st.exc = 0; } st.exc++; if (PATIENCE_ON_EXCUSE) st.patience = Math.max(0, st.patience - 1); }
+      // Talking without acting is objective: 3 messages with a commitment open and nothing done.
+      if (st.open && !done && !(res.excuse && PATIENCE_ON_EXCUSE)) { st.talk = (st.talk || 0) + 1; if (st.talk >= 3) { st.patience = Math.max(0, st.patience - 1); st.talk = 0; prefix = 'Enough talking. Do the thing. '; } }
     }
     const reply = prefix + (res.reply || '');
     const sh = talkSheet();
@@ -542,6 +543,11 @@ function readState() { try { const p = pullState(); return p.data ? JSON.parse(p
 const jvName = s => (s && s.settings && s.settings.name) || 'Jadon';
 const missAmt = s => (s && s.settings && Number(s.settings.missAmt)) || 50;
 const misses = s => Object.values((s && s.ledger && s.ledger.misses) || {}).filter(m => !m.void);
+// Approved 23 Dec (coach-2 Q8, Q9, Q5). One switch each.
+const PATIENCE_ON_EXCUSE = false;      // patience drops only on objective events (a missed deadline, talk without action), never on the model's "excuse" verdict
+const WITNESS_QUIET_WHEN_TOLD = true;  // he tapped "I told him" on a miss: the automatic alert about it stays quiet
+const told = (s, date, type) => WITNESS_QUIET_WHEN_TOLD && misses(s).some(m => m.date === date && (!type || m.type === type) && m.told);
+const lockoutFree = s => !!(s && s.settings && Number(s.settings.rulesV) >= 2);   // from the renewal after 23 Dec, lockouts cost nothing
 const monthOwed = s => { const mo = dayKey().slice(0, 7); return misses(s).filter(m => m.date.slice(0, 7) === mo).reduce((a, m) => a + (Number(m.amt) || 0), 0); };
 const TG_MISS = { broke: 'has broken his word', drinks: 'has been drinking', cigs: 'has smoked', porn: 'has slipped on a boundary', nolog: "hasn't logged", lockout: 'has been locked out', gym: 'has missed the gym' };
 const LOG_KEYS = ['bed', 'wake', 'bible', 'bibleMin', 'weight', 'gym', 'gymQ', 'protein', 'dietQ', 'scrollMin', 'readMin', 'napMin', 'drinks', 'cigs',
@@ -571,7 +577,7 @@ function driftOf(s) {
 }
 
 function ledgerNow(s) {
-  const now = Date.now(), owed = misses(s).filter(m => !m.setAside), age = m => now - new Date(m.at).getTime();
+  const now = Date.now(), owed = misses(s).filter(m => !m.setAside && !(WITNESS_QUIET_WHEN_TOLD && m.told)), age = m => now - new Date(m.at).getTime();
   const sum = a => a.reduce((x, m) => x + (Number(m.amt) || 0), 0);
   return { owed: sum(owed), overdue: sum(owed.filter(m => age(m) > 48 * 3600e3)), weekLate: sum(owed.filter(m => age(m) > 9 * 864e5)) };
 }
@@ -595,7 +601,7 @@ function silenceAlarm() {
   const st = jvLoad(), y = addDay(dayKey(), -1), y2 = addDay(dayKey(), -2);
   if (logged(s.days[y])) return;
   tgMe('Yesterday isn\'t logged. Two minutes, now. Open Jadon OS and log it.');
-  if (!logged(s.days[y2])) once(st, 'silence|' + y, () => tgWitness('Jadon OS: ' + jvName(s) + ' hasn\'t logged anything for 2 days. Owed to church this month: R' + monthOwed(s) + '. Give him a call.'));
+  if (!logged(s.days[y2]) && !told(s, y, 'nolog') && !told(s, y2, 'nolog')) once(st, 'silence|' + y, () => tgWitness('Jadon OS: ' + jvName(s) + ' hasn\'t logged anything for 2 days. Owed to church this month: R' + monthOwed(s) + '. Give him a call.'));
   jvSave(st);
 }
 
@@ -609,6 +615,7 @@ function nightlyRules() {
   [[addDay(t, -2), addDay(t, -1)], [addDay(t, -1), t]].forEach(pair => {
     Object.keys(by).forEach(type => {
       if (type === 'lockout' || !by[type][pair[0]] || !by[type][pair[1]]) return;
+      if (told(s, pair[0], type) || told(s, pair[1], type)) return;
       once(st, 'rep|' + type + '|' + pair[1], () => tgWitness('Jadon OS: ' + name + ' ' + TG_MISS[type] + ' two days running. Owed to church this month: R' + monthOwed(s) + '. Give him a call.'));
     });
   });

@@ -8,7 +8,27 @@ let sVerseSeed = '';
 
 function steadyStop() { sTimers.forEach(t => { clearTimeout(t); clearInterval(t); }); sTimers = []; }
 const fmtMs = ms => { const s = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
-const sRender = () => { render(false); window.scrollTo(0, 0); };
+// v3: Steady is a sheet, not a screen. Now = regulate; Reflect = New Me (Perfection + Boundaries).
+let sTab = 'now';
+const steadyShown = () => !!document.querySelector('#sheetwrap .sheet.steady');
+function steadySheetHTML() {
+  return `<div class="row steadyhead"><div class="seg">${[['now', 'Now'], ['reflect', 'Reflect']].map(([k, l]) => `<button class="${sTab === k ? 'on' : ''}" data-act="sTab" data-v="${k}">${l}</button>`).join('')}</div>
+    <button class="link" data-act="sheetClose">Close</button></div>
+    <div class="steadybody">${sTab === 'reflect' ? viewNewMe() : viewSteady()}</div>`;
+}
+function steadyOpen(tab) {
+  if (tab) sTab = tab;
+  if (sTab === 'reflect') shEnter();
+  openSheet(steadySheetHTML(), { label: 'Steady', cls: 'steady' });
+}
+function steadyRefresh(top) {
+  if (!steadyShown()) return;
+  const sh = document.querySelector('#sheetwrap .sheet'), y = sh.scrollTop;
+  openSheet(steadySheetHTML(), { label: 'Steady', cls: 'steady' });
+  sh.scrollTop = top ? 0 : y;
+}
+function steadyClosed() { steadyStop(); if (['breathe', 'urge'].includes(sMode)) sMode = 'after'; }
+const sRender = () => { if (steadyShown()) { render(false); steadyRefresh(true); } else steadyOpen(); };
 
 function viewSteady() {
   switch (sMode) {
@@ -138,6 +158,8 @@ function startUrge() {
 }
 
 Object.assign(ACTIONS, {
+  sTab: b => { sTab = b.dataset.v; if (sTab === 'reflect') shEnter(); Sound.tap(); steadyRefresh(true); },
+  steadyOpen: b => steadyOpen(b.dataset.v || 'now'),
   sStart: b => { sDraft = { emotion: b.dataset.v, before: null, halt: [], trigger: '', tool: null, reframe: {}, started: new Date().toISOString() }; sVerseSeed = String(Date.now()); sMode = 'check'; Sound.tap(); sRender(); },
   sQuick: () => { sDraft = { emotion: 'Stressed', before: null, halt: [], trigger: '', tool: 'breathe', reframe: {}, quick: true }; sBreathMin = 1; sMode = 'breathe'; sRender(); startBreath(); },
   sEmo: b => { sDraft.emotion = b.dataset.v; Sound.tap(); sRender(); },

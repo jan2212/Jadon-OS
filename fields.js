@@ -5,6 +5,7 @@
 // showIf: the field only appears (and is only kept) when this returns true.
 
 const PORN_TAGS = ['Tired', 'Bored', 'Alone', 'Stressed', 'After scrolling', 'Felt rejected', 'Avoiding work', 'Late night phone'];
+const STATE_TAGS = PORN_TAGS;   // v3 name: the same tags describe the state before any system runs you
 
 const FIELDS = [
   // Morning
@@ -31,6 +32,7 @@ const FIELDS = [
   { key: 'pornTags',  section: 'evening', type: 'tags',   label: 'State before', options: PORN_TAGS, showIf: e => e.porn === 1 },
   { key: 'overthink', section: 'evening', type: 'scale',  label: 'Overthinking', hint: '1 clear · 5 spinning' },
   { key: 'stuck',     section: 'evening', type: 'text',   label: 'What am I stuck deciding?', placeholder: 'Optional' },
+  { key: 'withPeople', section: 'evening', type: 'yesno', label: 'Real time with people', hint: 'not screens' },
   { key: 'spokeUp',   section: 'evening', type: 'yesno',  label: 'Spoke up / held a boundary' },
   { key: 'morale',    section: 'evening', type: 'scale',  label: 'Morale', hint: 'outcome' },
   { key: 'output',    section: 'evening', type: 'scale',  label: 'Output: did what I set out to do', hint: 'outcome' },

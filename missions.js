@@ -266,7 +266,7 @@ Object.assign(ACTIONS, {
       return toast(fmtDate(d), `Log ${metricByKey(ruleOf(p).key) ? metricByKey(ruleOf(p).key).label.toLowerCase() : 'it'} for this day and ${p.name} fills itself.`);
     }
     mPick = mPick && mPick.id === p.id && mPick.d === d ? null : { id: p.id, d };
-    if (view !== 'become') { go('become'); bOpen = 'missions'; }
+    if (view !== 'missions') go('missions');
     render(false);
   },
   mPickX: () => { mPick = null; render(false); },
@@ -305,4 +305,16 @@ Object.assign(ACTIONS, {
 // Keep the year grids scrolled to today on narrow screens.
 function mAfterRender(root) {
   root.querySelectorAll('.yscroll').forEach(el => { const n = el.querySelector('.now') || el.querySelector('.yc:not(.fut):last-of-type'); if (n && el.scrollWidth > el.clientWidth) el.scrollLeft = Math.max(0, n.offsetLeft - el.clientWidth * .7); });
+}
+
+// v3: Missions is its own screen (main + sides, then Ship). Direction keeps vision and identity.
+function viewMissions() {
+  const main = mainMission(), sides = sideMissions();
+  return `<section class="bookhead">
+    ${watermark('MISSIONS')}
+    <div class="eyebrow">Missions <span class="dim">· ${main ? 1 : 0} main · ${sides.length} side</span></div>
+    <h1 class="btitle">The vehicle. <span>Not the vision.</span></h1>
+  </section>
+  ${ROOMS.missions.view(becomeData())}
+  ${shipRoom()}`;
 }

@@ -409,7 +409,7 @@ function shEnter() {
 function shOpenView(seg) {
   nmPat = 'perfection'; localStorage.setItem('nmPat', nmPat);
   shSeg = seg; shDocEdit = false; shEveEdit = false;
-  if (view !== 'stronghold') go('stronghold'); else { render(false); window.scrollTo(0, 0); }
+  if (!steadyShown()) steadyOpen('reflect'); else { sTab = 'reflect'; steadyRefresh(true); }
 }
 Object.assign(ACTIONS, {
   shSeg: b => { shSeg = b.dataset.v; shDocEdit = false; shEveEdit = false; render(false); },

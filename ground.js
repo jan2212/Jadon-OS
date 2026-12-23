@@ -13,6 +13,10 @@ const GROUND = {
   declare:  { pts: 5,   why: 'Declared the truth' },        // stronghold: morning practice done
   moved:    { pts: 5,   why: 'Acted before ready' },        // stronghold: caught it and moved
   held:     { pts: 5,   why: 'Held a boundary' },           // New Me → Boundaries: at least one held that day
+  sysRan:   { pts: 3,   why: 'A system ran' },              // systems.js
+  sysMin:   { pts: 2,   why: 'A system ran (minimum)' },
+  sysCaught:{ pts: 5,   why: 'Caught it' },
+  sysReview:{ pts: 10,  why: 'Reviewed a system' },
   // losses
   porn:     { pts: -30, why: 'Porn' },
   broke:    { pts: -15, why: 'Broke your word' },
@@ -22,7 +26,15 @@ const GROUND = {
   missShow: { pts: -15, why: 'Missed a show-up day' },      // per day short of your days-a-week
   slip:     { pts: -15, why: 'Broke the rule' },            // abstain mission: a missed day
   missShip: { pts: -40, why: 'Nothing shipped all week' },
+  sysRanMe: { pts: -5,  why: 'A system ran you' },          // only without the capture note (systems.js)
 };
+// Approved 23 Dec (coach-2 Q2, Q3). Each is one switch.
+const ONE_SLIP_ONE_COST = true;   // a slip Giving already charged costs no Ground (Ground just doesn't gain that day)
+const LOSS_ONE_MISSION = true;    // a global loss lands on one mission (the main one), not on every mission at once
+const LOSS_MODAL = false;         // no full-screen loss warning: a small card at the top of the next Log instead
+const GIVING_TYPE = { porn: 'porn', broke: 'broke', nolog: 'nolog' };   // Ground loss → the Giving miss that already charged it
+const givingCharged = (date, type) => !!type && Object.values((state.ledger && state.ledger.misses) || {}).some(m => m.date === date && m.type === type && !m.void);
+const lossTarget = () => mainMission() || missions()[0] || null;
 const PTS_PER_DAY = 10;   // a mission's 100% = its length in days × this
 
 function groundStart() {
@@ -38,7 +50,10 @@ const gExpected = p => p.kind === 'ongoing'
 // Events that hit every mission (your vices, your word, shipping, logging).
 function globalEvents(from) {
   const t = today(), s = state.settings, out = [];
-  const ev = (date, k, extra = {}) => out.push({ date, k, pts: GROUND[k].pts, why: GROUND[k].why, ...extra });
+  const ev = (date, k, extra = {}) => {
+    if (ONE_SLIP_ONE_COST && GROUND[k].pts < 0 && givingCharged(date, GIVING_TYPE[k])) return;
+    out.push({ date, k, pts: GROUND[k].pts, why: GROUND[k].why, ...extra });
+  };
   for (let d = from; d <= t; d = addDays(d, 1)) {
     const e = state.days[d];
     if (d < t && !isLogged(e)) ev(d, 'nolog');
@@ -52,6 +67,7 @@ function globalEvents(from) {
     if (e.scrollMin != null && s.scrollLimit && e.scrollMin > Number(s.scrollLimit)) ev(d, 'scroll');
   }
   for (const x of state.ships) if (x.shipped && x.shipped >= from) ev(x.shipped, 'ship', { note: x.what });
+  try { sysGroundEvents(from, ev); } catch (e) { /* systems never block Ground */ }
   const shipFrom = s.shipStart && s.shipStart > from ? s.shipStart : from, done = shippedWeeks();
   for (let wk = weekStart(shipFrom); addDays(wk, 7) <= t; wk = addDays(wk, 7)) if (wk >= weekStart(from) && !done.has(wk)) ev(addDays(wk, 6), 'missShip');
   return out;
@@ -66,7 +82,7 @@ function missionEvents(p, from) {
     const C = mCount(p), done = new Set(C.days.filter(x => x.s === 'done').map(x => x.d));
     for (const x of C.days) if (x.d >= from) {
       if (x.s === 'done' && !x.late) ev(x.d, 'show');
-      if (x.s === 'missed' && p.kind === 'abstain') ev(x.d, 'slip');
+      if (x.s === 'missed' && p.kind === 'abstain') { const r = ruleOf(p); if (!(ONE_SLIP_ONE_COST && r && givingCharged(x.d, { drinks: 'drinks', cigs: 'cigs', porn: 'porn' }[r.key]))) ev(x.d, 'slip'); }
     }
     if (p.kind === 'ongoing') for (let wk = weekStart(from); addDays(wk, 7) <= t; wk = addDays(wk, 7)) {
       const a = wk < from ? from : wk, days = daysBetween(a, addDays(wk, 7));
@@ -86,7 +102,8 @@ function ground(p) {
   // What you'd already built before Ground existed counts as your starting point.
   const start = from === p.start ? 0 : Math.round(isOngoing(p) ? mCount(p).days.filter(x => x.d < from && x.s === 'done').length * PTS_PER_DAY
     : Math.min(1, daysBetween(p.start, from) / Math.max(1, daysBetween(p.start, p.lockUntil))) * target);
-  const events = [...globalEvents(from), ...missionEvents(p, from)].sort((a, b) => a.date.localeCompare(b.date) || b.pts - a.pts);
+  const lt = lossTarget(), glob = globalEvents(from).filter(e => !LOSS_ONE_MISSION || e.pts >= 0 || !lt || lt.id === p.id);
+  const events = [...glob, ...missionEvents(p, from)].sort((a, b) => a.date.localeCompare(b.date) || b.pts - a.pts);
   let pts = start;
   for (const e of events) { const before = pts; pts = Math.max(0, Math.min(target, pts + e.pts)); e.real = pts - before; }
   const t = today(), todayD = events.filter(e => e.date === t).reduce((a, e) => a + e.real, 0);
@@ -133,7 +150,19 @@ function unseenLosses() {
   return [...seen.values()].sort((a, b) => a.date.localeCompare(b.date));
 }
 
+// The Log's quiet card (replaces the modal): what happened, then one next step.
+function groundCard() {
+  const L = unseenLosses();
+  if (!L.length) return '';
+  const next = L.some(e => e.k === 'nolog') ? 'Log today before 22:00.' : L.some(e => e.k === 'porn' || e.k === 'slip') ? 'Tonight: the phone leaves the bedroom.'
+    : L.some(e => e.k === 'broke') ? "Make tomorrow's word smaller, and keep it." : 'Win the first hour tomorrow.';
+  return `<div class="card losscard"><div class="eyebrow">Ground <span class="dim">· since you last looked</span></div>
+    <ul class="ledger">${L.slice(-5).map(e => `<li><span class="down">${e.pts}</span> ${esc(e.why)} <span class="dim">· ${relDay(e.date)}${e.hits.length ? ' · ' + esc(e.hits.map(h => h.name).join(', ')) : ''}</span></li>`).join('')}</ul>
+    <p><b>Next:</b> ${esc(next)}</p><button class="btn" data-act="groundAck">Got it</button></div>`;
+}
+
 function groundWarn() {
+  if (!LOSS_MODAL) return;
   const old = document.querySelector('.gwarn'), L = unseenLosses();
   if (old && old.dataset.n === String(L.length)) return;             // already showing these
   if (old) old.remove();
@@ -175,7 +204,7 @@ Object.assign(ACTIONS, {
   groundAck: () => {
     const keep = (state.settings.groundAck || []).filter(k => k.slice(0, 10) >= addDays(today(), -30));
     state.settings.groundAck = [...new Set([...keep, ...unseenLosses().map(lossKey)])];
-    save(); const el = document.querySelector('.gwarn'); if (el) el.remove(); document.body.classList.remove('gw-open');
+    save(); const el = document.querySelector('.gwarn'); if (el) el.remove(); document.body.classList.remove('gw-open'); render(false);
   },
-  bRoomGo: b => { go('become'); bOpen = b.dataset.v; render(false); },
+  bRoomGo: b => { if (b.dataset.v === 'missions') return go('missions'); go('direction'); bOpen = b.dataset.v; render(false); },
 });

@@ -12,14 +12,17 @@ const ADLER_QS = [
 const libBook = id => (state.library.books[id] = state.library.books[id] || { status: 'unread', notes: {} });
 const notesDone = id => { const b = state.library.books[id]; return !!b && ADLER_QS.every(([k]) => (b.notes[k] || '').trim().length >= 20); };
 
+// Steady lives here too (and on Home when a day goes rough). Never locked: help is not a reward.
+const steadyEntry = () => `<section class="card steadyentry"><div class="row"><div><div class="eyebrow">Steady</div><p>Name it. Breathe. Reflect.</p></div>
+  <button class="btn" data-act="steadyOpen" data-v="now">Open</button></div></section>`;
 function viewLibrary() {
-  if (!earned().ok) return lockCard('The Library');
+  if (!earned().ok) return steadyEntry() + lockCard('The Library');
   const seg = `<div class="seg">${[['code', 'The Code'], ['books', 'Books'], ['feed', 'Feed']].map(([k, l]) =>
     `<button class="${libSeg === k ? 'on' : ''}" data-act="libSeg" data-v="${k}">${l}</button>`).join('')}</div>`;
   if (libSeg === 'feed') return seg + viewFeed();
   if (libSeg === 'books' && libOpen) return bookDetail(bookById(libOpen));
   if (libSeg === 'books') return seg + bookList();
-  return seg + codeView();
+  return steadyEntry() + seg + codeView();
 }
 
 function codeView() {
